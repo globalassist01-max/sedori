@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>フリマ利益判定</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+/* VOICE: 店頭で即決するための道具。短く、速く、数字が主役。
+   IDEA: 仕入れ判断の「値札タグ」— 結果は紐付きの札として下がる。
+   PICTURE: 連続スキャンのカメラ枠と、最も儲かる販路の利益を載せた値札。
+   COLOUR and TYPE: 朱色の帯 #e2462b、墨 #1b1b1f、判定色(青/黄土/赤)。Zen Kaku Gothic New。
+   LAYOUT: スマホ1列(スキャン→相場4サイト→札→リスト)。広い画面では札とリストを右に固定。 */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f5f1,#141417);--card:light-dark(#fff,#1e1e23);--ink:light-dark(#1b1b1f,#f1efeb);
+--mute:light-dark(#6b6860,#a3a09a);--line:light-dark(#e4e0d8,#33333a);--red:#e2462b;--redd:light-dark(#c13a22,#ff7a5f);
+--go:light-dark(#1f5fbf,#6ea3ff);--mid:light-dark(#a06a00,#f0b445);--no:light-dark(#c0322b,#ff6b63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--red);color:#fff;padding:18px max(4vw,16px) 18px}
+.top h1{margin:0 0 4px;font-size:22px;font-weight:900;line-height:1.1}
+.top p{margin:0 0 12px;font-size:14px;opacity:.92}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.scan{display:flex;align-items:center;justify-content:center;gap:8px;min-height:68px;border-radius:14px;border:0;background:#fff;color:#1b1b1f;font:inherit;font-weight:900;font-size:17px;line-height:1.2;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.18);padding:8px 10px;text-align:left}
+.scan small{display:block;font-size:12px;font-weight:700;color:#6b6860}
+.scan[aria-expanded=true]{background:#1b1b1f;color:#fff}.scan[aria-expanded=true] small{color:#ccc}
+.scan:active{transform:translateY(2px)}
+.scan svg{width:28px;height:28px;flex:none}
+#file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.kw{display:flex;gap:8px;margin-top:8px}
+.kw input{flex:1;background:#fff;color:#1b1b1f;border:0;min-height:50px;font-weight:700}
+.kw button{flex:none;min-height:50px;background:#1b1b1f;color:#fff;border-color:#1b1b1f;padding:8px 18px}
+.ocr{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:56px;min-height:50px;border-radius:10px;background:#fff;color:#1b1b1f;cursor:pointer;font-size:11px;font-weight:900;line-height:1;gap:2px}
+.ocr svg{width:24px;height:24px}.ocr:focus-within{outline:3px solid #1b1b1f}
+.cands{margin-top:8px}.cands small{font-size:13px;opacity:.9}
+#candList{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#candList button{min-height:40px;padding:4px 12px;border-radius:999px;border:0;background:#fff;color:#1b1b1f;font-weight:700;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#candList button.top{background:#1b1b1f;color:#fff}
+.photoalt{display:block;margin:8px 0 0 auto;min-height:36px;padding:4px 2px;background:none;border:0;color:#fff;text-decoration:underline;font-size:14px;font-weight:700}
+.lens{margin-top:10px;background:#fff;color:#1b1b1f;border-radius:14px;padding:12px 14px}
+.lens ol{margin:0 0 10px;padding-left:1.3em;font-size:15px}.lens li{margin:4px 0}.lens small{color:#6b6860}
+.lensgo{display:inline-flex;align-items:center;min-height:40px;padding:4px 12px;border-radius:10px;background:var(--red);color:#fff;font-weight:900;text-decoration:none}
+.lensrow{display:flex;gap:8px}.lensrow input{flex:1;background:#f7f5f1;color:#1b1b1f;border-color:#ddd}.lensrow button{flex:none;background:#1b1b1f;color:#fff;border-color:#1b1b1f}
+.scan:focus-within,.scan:focus-visible{outline:3px solid #1b1b1f;outline-offset:2px}
+.msg{min-height:20px;margin-top:8px;font-size:14px}
+.wrap{max-width:1120px;margin:0 auto;padding:16px max(4vw,12px) 40px;display:grid;gap:16px}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1fr) 390px;align-items:start}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+.col{display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+h2{margin:0 0 8px;font-size:17px;font-weight:900;display:flex;gap:8px;align-items:center}
+h2 b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus,select:focus,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--redd);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.yen{position:relative}.yen input{padding-left:28px;text-align:right}.yen::before{content:"¥";position:absolute;left:12px;top:11px;color:var(--mute);z-index:2;pointer-events:none}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.pf{padding:12px 0;border-top:1px solid var(--line)}.pf:first-of-type{border-top:0;padding-top:4px}
+.pfh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.pfh b{font-size:16px}.pfh small{color:var(--mute);font-size:13px}
+.pfh a{margin-left:auto;display:inline-flex;align-items:center;min-height:40px;padding:4px 12px;border-radius:10px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+.pfh a:not([href]){opacity:.35;pointer-events:none}
+.lot{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:var(--mute)}
+.lot b{font-size:17px;color:var(--ink);letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lot button{margin-left:auto;min-height:36px;padding:2px 12px;font-size:13px}
+.cw{position:relative;display:block;min-width:0}
+.cw>input{width:100%;padding-right:44px}
+.yen .cw>input{padding-left:28px}
+.clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#8a867e;display:grid;place-items:center;cursor:pointer;z-index:1}
+.clr svg{width:20px;height:20px}.clr:hover{background:rgba(127,127,127,.15)}
+.cw>input:placeholder-shown~.clr{display:none}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.chips .all{background:none;border:1px dashed var(--line);color:var(--mute)}
+.flt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 8px}
+.fl{font-size:13px;color:var(--mute)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;border-radius:0;min-height:40px;padding:4px 12px;font-size:14px;background:var(--bg)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:var(--ink);min-height:40px;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
+.pastebtn{margin-top:8px;min-height:38px;padding:4px 12px;font-size:14px;background:none;border:1px dashed var(--line);color:var(--ink)}
+.paste{margin-top:8px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.paste textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 44px 10px 12px;resize:vertical}
+.ex{margin-top:8px;max-height:260px;overflow:auto}
+.ex .sum{font-size:13px;color:var(--mute);margin-bottom:4px}
+.exr{display:grid;grid-template-columns:24px auto minmax(0,1fr);gap:8px;align-items:center;margin:0;padding:6px 2px;border-top:1px dashed var(--line);color:var(--ink);font-size:14px;cursor:pointer}
+.exr input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
+.exr b{white-space:nowrap}.exr span{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exr em{font-style:normal;color:var(--no);font-weight:700;margin-right:4px}
+.cw>textarea{width:100%}.cw>textarea~.clr{top:24px}.cw>textarea:placeholder-shown~.clr{display:none}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.photo{display:flex;gap:12px;align-items:center}
+.ph{flex:none;width:96px;height:96px;border-radius:12px;border:1px dashed var(--line);background:var(--bg);display:grid;place-items:center;overflow:hidden;font-size:12px;color:var(--mute)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.phb{display:flex;flex-wrap:wrap;gap:8px}
+.btn2{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:15px;margin:0;cursor:pointer}
+.btn2:focus-within{outline:3px solid var(--redd)}
+.list .th{grid-row:span 2;width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--bg)}
+.list li.hasth{grid-template-columns:44px minmax(0,1fr) auto}
+.pin{display:flex;gap:8px}.pin .yen{flex:1}.pin button{flex:none;background:var(--ink);color:var(--bg);border-color:var(--ink);padding:8px 16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips:empty{display:none}
+.chips button{min-height:36px;padding:2px 10px;border-radius:999px;font-weight:700;font-size:14px;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}.chips span{color:var(--mute)}
+.pfs{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;margin-top:6px;color:var(--mute)}
+.pfs span{white-space:nowrap}.pfs strong{color:var(--ink)}.pfs .pr{margin-left:auto;font-weight:900;color:var(--ink)}
+.pf.best .pfs .pr{color:var(--v)}
+details{margin-top:4px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px;cursor:pointer}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+/* 値札 */
+.tag{position:relative;background:var(--card);border:2px solid var(--v,var(--line));border-radius:18px;padding:26px 18px 18px;margin-top:22px}
+.tag::before{content:"";position:absolute;top:10px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bg);border:2px solid var(--v,var(--line))}
+.tag::after{content:"";position:absolute;top:-24px;left:50%;width:2px;height:36px;background:var(--mute);transform:rotate(8deg);transform-origin:bottom}
+.verdict{display:inline-block;margin:6px 0 2px;padding:4px 14px;border-radius:999px;background:var(--v,var(--line));color:#fff;font-weight:900;font-size:18px}
+.big{font-size:clamp(40px,11vw,54px);font-weight:900;line-height:1.05;color:var(--v,var(--ink));white-space:nowrap}
+.sub{font-size:14px;color:var(--mute)}
+.why{font-size:14px;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+td{padding:6px 0;border-top:1px dashed var(--line)}td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
+.cap{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px}.cap b{font-size:20px;white-space:nowrap}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.acts button,.acts .btn{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;font-weight:900;text-decoration:none;cursor:pointer;padding:8px 14px}
+.btn.pri{background:var(--red);color:#fff}
+.gas pre{max-height:220px;overflow:auto;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;white-space:pre}
+.gas ol{padding-left:1.3em;font-size:14px;margin:6px 0}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 8px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px}
+.list li.cur{background:var(--bg)}
+.list .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list .p{font-weight:900;text-align:right;white-space:nowrap}
+.list .d{font-size:12px;color:var(--mute)}.list .v{font-size:12px;text-align:right;font-weight:700;white-space:nowrap}
+.empty{color:var(--mute);font-size:14px}
+.note{font-size:12px;color:var(--mute);margin-top:10px}
+/* スキャナ */
+.scanner{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column}
+.scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sbar{position:relative;display:flex;align-items:center;gap:8px;padding:12px max(4vw,12px);background:linear-gradient(rgba(0,0,0,.7),transparent)}
+.sbar button{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff}
+.sbar .cnt{margin-left:auto;font-weight:900;font-size:18px}
+.frame{position:relative;margin:auto;width:min(84vw,440px);height:min(30vh,170px);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);border:3px solid #fff}
+.frame i{position:absolute;left:8%;right:8%;top:50%;height:2px;background:var(--red);box-shadow:0 0 10px var(--red)}
+@media(prefers-reduced-motion:no-preference){.frame i{animation:sweep 1.6s ease-in-out infinite alternate}@keyframes sweep{from{top:18%}to{top:82%}}.frame.hit{border-color:#5cd17a;transition:border-color .1s}}
+.sfoot{position:relative;padding:12px max(4vw,12px) calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.8))}
+.toast{font-weight:900;font-size:18px;min-height:28px}
+.slist{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
+.slist span{flex:none;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.18);font-size:13px;white-space:nowrap}
+.slist span.dup{opacity:.6}
+.stabs{display:flex;margin:0 auto;border-radius:999px;background:rgba(255,255,255,.15);padding:3px}
+.sbar .stabs button{border:0;border-radius:999px;background:none;min-height:38px;padding:4px 14px;font-size:15px}
+.sbar .stabs button[aria-selected=true]{background:#fff;color:#1b1b1f}
+.sbar .cnt{margin-left:0}
+.frame.text{height:min(40vh,260px)}
+.frame.text i{display:none}
+.frame.busy{border-color:#ffd666}
+.tc{display:flex;flex-wrap:wrap;gap:6px;max-height:30vh;overflow:auto;margin-top:6px}
+.tc button{width:auto!important;margin:0!important;min-height:40px!important;padding:4px 12px;border-radius:999px;border:0;background:#fff!important;color:#1b1b1f!important;font-size:14px!important;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow{display:flex;gap:8px;margin-top:10px}.srow .cw,.srow>input{flex:1}
+.srow input{background:#fff;color:#1b1b1f;border:0}
+.srow button{width:auto!important;margin:0!important;min-height:48px!important;flex:none;padding:6px 18px}
+.sfoot .sub2{background:rgba(255,255,255,.15)!important;border-color:rgba(255,255,255,.4)!important;min-height:44px!important;font-size:15px!important}
+.sfoot button{width:100%;margin-top:10px;background:var(--red);border-color:var(--red);color:#fff;font-size:17px;min-height:52px}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>フリマ利益判定</h1>
+  <p>バーコード・Googleレンズ・キーワードで商品を特定 → 中古相場4サイトで判定</p>
+  <div class="btns">
+    <button class="scan" id="live" type="button">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10V5h5M23 5h5v5M28 22v5h-5M9 27H4v-5M10 11v10M14 11v10M17 11v10M21 11v10"/></svg><span>バーコード<small id="liveSub">連続スキャン</small></span></button>
+    <label class="scan" id="photoBtn" for="file" hidden>
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10V5h5M23 5h5v5M28 22v5h-5M9 27H4v-5M10 11v10M14 11v10M17 11v10M21 11v10"/></svg><span>バーコード<small>写真で読み取る</small></span></label>
+    <a class="scan" id="lensBtn" href="https://lens.google.com/?hl=ja" target="_blank" rel="noopener" style="text-decoration:none">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12V9a4 4 0 0 1 4-4h3M20 5h3a4 4 0 0 1 4 4v3M27 20v3a4 4 0 0 1-4 4h-3M12 27H9a4 4 0 0 1-4-4v-3"/><circle cx="16" cy="16" r="4.5"/></svg><span>Googleレンズ<small>見た目で探す</small></span></a>
+  </div>
+  <form id="kwForm" class="kw" role="search"><input id="kw" type="search" autocomplete="off" enterkeyhint="search" placeholder="商品名・型番で検索" aria-label="商品名・型番で検索"><label class="ocr" for="ocrFile" aria-label="画像から商品名・型番を読み取る"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V7a2 2 0 0 1 2-2h4M21 5h4a2 2 0 0 1 2 2v4M27 21v4a2 2 0 0 1-2 2h-4M11 27H7a2 2 0 0 1-2-2v-4M11 11h10M16 11v10M13 21h6"/></svg><span>文字</span></label><button type="submit">検索</button></form>
+  <input id="ocrFile" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+  <div class="cands" id="cands" hidden><small id="candHead">タップすると検索欄に入ります</small><div id="candList"></div></div>
+  <input id="file" type="file" accept="image/*" capture="environment">
+  <button class="photoalt" id="photoAlt" type="button">写真でバーコードを読み取る</button>
+  <div class="lens" id="lens" hidden>
+    <p style="margin:0 0 8px;font-size:15px">Googleレンズで見つけた商品名(型番があれば型番)をコピーして、ここに貼り付け</p>
+    <form id="lensForm" class="lensrow"><input id="lensName" autocomplete="off" placeholder="例:SONY WH-1000XM4" aria-label="商品名"><button type="submit">この名前で探す</button></form>
+    <p style="margin:8px 0 0"><small>Googleが開かなかった時は <a href="https://lens.google.com/?hl=ja" target="_blank" rel="noopener">もう一度開く</a>。<b>撮影せずにかざすだけで探したい時は、スマホのGoogleアプリの検索窓にあるカメラアイコンから使ってください</b>(こちらはライブで認識します)。</small></p>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+</header>
+
+<main class="wrap">
+ <div class="col">
+  <section class="card">
+    <h2><b>1</b>商品</h2>
+    <div class="row">
+      <div><label for="jan">JAN / ISBN</label><input id="jan" inputmode="numeric" autocomplete="off" placeholder="4901234567894"></div>
+      <div><label for="name">商品名(検索に使用)</label><input id="name" autocomplete="off" placeholder="型番・商品名"></div>
+    </div>
+    <div class="row">
+      <div><label for="cost">仕入れ値</label><div class="yen"><input id="cost" inputmode="numeric" placeholder="0"></div></div>
+      <div><label for="ship">配送方法</label><select id="ship"></select></div>
+    </div>
+    <div id="shipCustomWrap" hidden><label for="shipCustom">送料(手入力)</label><div class="yen"><input id="shipCustom" inputmode="numeric" value="0"></div></div>
+    <label>商品写真(スプレッドシートに登録されます)</label>
+    <div class="photo"><div class="ph" id="ph"><span>写真なし</span></div>
+      <div class="phb"><label class="btn2" for="phCam">撮影</label><label class="btn2" for="phLib">画像を選ぶ</label><button type="button" id="phDel" hidden>削除</button></div></div>
+    <input id="phCam" class="vh" type="file" accept="image/*" capture="environment"><input id="phLib" class="vh" type="file" accept="image/*">
+    <p class="hint" id="janinfo">JANで出てこない商品は、商品名や型番を入れると検索リンクがそれで探します。</p>
+  </section>
+
+  <section class="card">
+    <h2><b>2</b>中古相場</h2>
+    <p class="hint" style="margin:0 0 6px">各サイトの売り切れ・落札一覧を開き、売れた価格を「追加」するか、一覧をまとめて貼り付け。数件入れると中央値で判定します。</p>
+    <div class="flt" role="group" aria-label="商品の状態">
+      <span class="fl">状態</span>
+      <div class="seg" id="cond"><button type="button" data-c="all">すべて</button><button type="button" data-c="new">新品・未使用</button><button type="button" data-c="used">中古</button><button type="button" data-c="junk">ジャンク</button></div>
+      <label class="chk"><input type="checkbox" id="exJunk" checked> ジャンク・部品取りを除外</label>
+    </div>
+    <p class="hint" id="fnote" style="margin:0 0 4px"></p>
+    <div id="pfs"></div>
+    <details>
+      <summary>手数料・梱包・判定基準の設定</summary>
+      <div class="row" id="feeset"></div>
+      <div class="row">
+        <div><label for="pack">梱包材など</label><div class="yen"><input id="pack" inputmode="numeric" value="50"></div></div>
+        <div><label for="basis">判定に使う相場</label><select id="basis"><option value="med">中央値</option><option value="min">最安値(慎重)</option></select></div>
+        <div><label for="minP">最低利益</label><div class="yen"><input id="minP" inputmode="numeric" value="500"></div></div>
+        <div><label for="minR">最低利益率(仕入れ比 %)</label><input id="minR" inputmode="decimal" value="20"></div>
+      </div>
+      <p class="note">初期値:メルカリ10%・ラクマ10%(実績で最低4.5%まで下がる変動制)・Yahoo!フリマ5%・ヤフオク10%。送料はらくらくメルカリ便の料金で、他サイトもほぼ同水準。設定はこの端末に記憶されます。</p>
+    </details>
+    <details class="gas">
+      <summary>スプレッドシート連携</summary>
+      <label for="gas">Apps Script のウェブアプリURL</label>
+      <input id="gas" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+      <p class="hint" id="gasState"></p>
+      <ol>
+        <li>Googleスプレッドシートを新規作成し、「拡張機能 → Apps Script」を開く</li>
+        <li>下のスクリプトを全部コピーして貼り付け、保存</li>
+        <li>「デプロイ → 新しいデプロイ → 種類:ウェブアプリ」、アクセスできるユーザー「全員」でデプロイし、許可する</li>
+        <li>表示されたウェブアプリURL(…/exec)を上の欄に貼り付け</li>
+      </ol>
+      <p class="hint">初回の設定はPCのほうが楽です。URLを知っている人は誰でも書き込めるので、他人に教えないでください。</p>
+      <div class="acts" style="margin:8px 0"><button id="gasCopy" type="button">スクリプトをコピー</button></div>
+      <pre id="gasCode">// フリマ利益判定 → Googleスプレッドシート登録用スクリプト(写真対応版)
+// スプレッドシートの「拡張機能 &gt; Apps Script」に貼り付けて、ウェブアプリとしてデプロイしてください。
+// 写真はGoogleドライブの「フリマ利益判定_写真」フォルダにも保存されます(非公開のまま)。
+const SHEET_NAME = &#x27;仕入れ判定&#x27;;
+const FOLDER_NAME = &#x27;フリマ利益判定_写真&#x27;;
+const HEAD = [&#x27;登録日時&#x27;, &#x27;ロット番号&#x27;, &#x27;ID&#x27;, &#x27;JAN&#x27;, &#x27;商品名&#x27;, &#x27;仕入れ値&#x27;, &#x27;メルカリ相場&#x27;, &#x27;ラクマ相場&#x27;,
+  &#x27;Yahoo!フリマ相場&#x27;, &#x27;ヤフオク相場&#x27;, &#x27;最適販路&#x27;, &#x27;見込み利益&#x27;, &#x27;判定&#x27;, &#x27;仕入れ上限&#x27;, &#x27;写真&#x27;, &#x27;写真リンク&#x27;];
+const PHOTO_COL = 15;  // 写真の列(O列)
+const ID_COL = 3;      // 商品IDの列(C列)
+
+function doGet(e) { return save_(e.parameter || {}); }
+function doPost(e) { return save_(JSON.parse(e.postData.contents || &#x27;{}&#x27;)); }
+
+function save_(p) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
+    sh.setFrozenRows(1);
+    const n = v =&gt; (v === undefined || v === &#x27;&#x27; ? &#x27;&#x27; : Number(v));
+    const row = [new Date(), p.lot || &#x27;&#x27;, p.id || &#x27;&#x27;, p.jan ? &quot;&#x27;&quot; + p.jan : &#x27;&#x27;, p.name || &#x27;&#x27;, n(p.cost),
+      n(p.merc), n(p.rakuma), n(p.yfrima), n(p.yauc), p.best || &#x27;&#x27;, n(p.profit), p.v || &#x27;&#x27;, n(p.cap)];
+    const last = sh.getLastRow();
+    const ids = last &gt; 1 ? sh.getRange(2, ID_COL, last - 1, 1).getValues().map(r =&gt; String(r[0])) : [];
+    let r = p.id ? ids.indexOf(String(p.id)) + 2 : 0;
+    if (r &lt; 2) r = sh.getLastRow() + 1;                       // 新しい商品は最終行の次へ
+    sh.getRange(r, 1, 1, row.length).setValues([row]);         // 同じ商品は上書き
+
+    if (p.photo &amp;&amp; /^data:image\/(jpeg|png|webp);base64,/.test(p.photo)) {
+      const comma = p.photo.indexOf(&#x27;,&#x27;);
+      const type = p.photo.slice(5, p.photo.indexOf(&#x27;;&#x27;));
+      const blob = Utilities.newBlob(Utilities.base64Decode(p.photo.slice(comma + 1)), type,
+        (p.jan || p.name || p.id) + &#x27;_&#x27; + Date.now() + &#x27;.jpg&#x27;);
+      const file = folder_().createFile(blob);
+      sh.getRange(r, PHOTO_COL + 1).setValue(file.getUrl());
+      try {
+        const img = SpreadsheetApp.newCellImage().setSourceUrl(p.photo)
+          .setAltTextTitle(p.name || p.jan || &#x27;&#x27;).build();
+        sh.getRange(r, PHOTO_COL).setValue(img);               // セル内に写真を表示
+        sh.setColumnWidth(PHOTO_COL, 110);
+        sh.setRowHeight(r, 90);
+      } catch (err) {
+        sh.getRange(r, PHOTO_COL).setValue(&#x27;(リンク参照)&#x27;);
+      }
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  return HtmlService.createHtmlOutput(
+    &#x27;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&#x27; +
+    &#x27;&lt;p style=&quot;font:20px sans-serif;padding:24px&quot;&gt;スプレッドシートに登録しました。&lt;br&gt;このタブを閉じてアプリに戻ってください。&lt;/p&gt;&#x27;);
+}
+
+function folder_() {
+  const it = DriveApp.getFoldersByName(FOLDER_NAME);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+}
+</pre>
+    </details>
+  </section>
+ </div>
+
+ <aside class="side">
+  <div class="tag" id="tag">
+    <div class="lot"><span>ロット番号</span><b id="lot"></b><button type="button" id="lotCopy">コピー</button></div>
+    <div class="sub" id="tagName">商品未選択</div>
+    <div class="verdict" id="verdict">—</div>
+    <div class="big" id="profit">¥0</div>
+    <div class="sub" id="ratio">見込み利益</div>
+    <p class="why" id="why">スキャンして相場を入れると判定します。</p>
+    <table><tbody id="bd"></tbody></table>
+    <div class="cap" id="cap"></div>
+    <div class="acts"><a class="btn pri" id="next" role="button" target="_blank" rel="noopener">次の商品</a></div>
+    <div class="msg" id="smsg" role="status" style="margin-top:6px;font-size:13px;color:var(--mute)"></div>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <h2>スキャンリスト <span class="sub" id="lcount"></span></h2>
+    <ul class="list" id="list"></ul>
+    <div class="acts"><button id="copy" type="button">CSVをコピー</button><button id="clear" type="button">リストを空にする</button></div>
+    <div class="msg" id="hmsg" role="status"></div>
+  </section>
+ </aside>
+</main>
+
+<div class="scanner" id="scanner" hidden>
+  <video id="video" playsinline muted></video>
+  <div class="sbar"><button id="sclose" type="button">閉じる</button>
+    <div class="stabs" role="tablist"><button type="button" role="tab" data-m="bar">バーコード</button><button type="button" role="tab" data-m="text">文字</button></div>
+    <button id="torch" type="button" hidden>ライト</button><span class="cnt" id="scnt">0件</span></div>
+  <div class="frame" id="frame"><i></i></div>
+  <div class="sfoot">
+    <div class="toast" id="toast" role="status">バーコードを枠に合わせてください</div>
+    <div id="bbox"><div class="slist" id="slist"></div>
+      <button id="sdone" type="button">スキャン終了して判定へ</button></div>
+    <div id="tbox" hidden><div class="tc" id="tcands"></div>
+      <div class="srow"><input id="skw" autocomplete="off" placeholder="候補をタップ(組み合わせ可)" aria-label="検索する言葉"><button id="sgo" type="button">検索</button></div>
+      <button id="sclaude" type="button" class="sub2" hidden>Claudeで詳しく読む</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=n=>(n<0?'−':'')+'¥'+Math.abs(Math.round(n)).toLocaleString('ja-JP');
+const num=v=>{const n=parseFloat(String(v??'').replace(/[^\d.\-]/g,''));return isFinite(n)?n:0};
+const store={get(k,d){try{const v=localStorage.getItem('sedori2_'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('sedori2_'+k,JSON.stringify(v))}catch{}}};
+
+const P=[
+ {k:'merc',n:'メルカリ',fee:10,lbl:'売り切れを見る',site:true,url:(q,f)=>{const c={new:'1',used:'2,3,4,5',junk:''}[f.cond]||'';
+   return `https://jp.mercari.com/search?keyword=${enc(f.cond==='junk'?q+' ジャンク':q)}&status=sold_out&sort=created_time&order=desc`+(c?'&item_condition_id='+enc(c):'')+(f.ex?'&exclude_keyword='+enc(JUNK_EX):'')}},
+ {k:'rakuma',n:'ラクマ',fee:10,lbl:'売り切れを見る',url:(q,f)=>`https://fril.jp/s?query=${enc(f.cond==='junk'?q+' ジャンク':q)}&transaction=soldout`},
+ {k:'yfrima',n:'Yahoo!フリマ',sub:'旧PayPayフリマ',fee:5,lbl:'検索→売り切れで絞込',url:(q,f)=>`https://paypayfleamarket.yahoo.co.jp/search/${enc(f.cond==='junk'?q+' ジャンク':q)}`},
+ {k:'yauc',n:'Yahoo!オークション',sub:'ヤフオク',fee:10,lbl:'落札相場を見る',site:true,url:(q,f)=>{const c={new:'1',used:'2'}[f.cond]||'';
+   return `https://auctions.yahoo.co.jp/closedsearch/closedsearch?p=${enc(f.cond==='junk'?q+' ジャンク':q)}`+(c?'&istatus='+c:'')+(f.ex?'&ve='+enc(JUNK_EX):'')}}];
+function enc(x){return encodeURIComponent(x)}
+const JUNK_EX='ジャンク 部品取り';
+const JUNK_RE=/ジャンク|部品取り|部品どり|動作未確認|通電のみ|現状品|故障|難あり|訳あり|破損|不動/;
+const SHIP=[['nekopos','ネコポス',210],['compact','宅急便コンパクト(箱込)',520],['t60','宅急便60',750],['t80','宅急便80',850],['t100','宅急便100',1050],['t120','宅急便120',1200],['t140','宅急便140',1450],['t160','宅急便160',1700],['custom','手入力',0]];
+
+$('ship').innerHTML=SHIP.map(s=>`<option value="${s[0]}">${esc(s[1])}${s[0]==='custom'?'':' ¥'+s[2].toLocaleString()}</option>`).join('');
+$('feeset').innerHTML=P.map(p=>`<div><label for="fee_${p.k}">${esc(p.n)} 手数料(%)</label><input id="fee_${p.k}" inputmode="decimal" value="${p.fee}"></div>`).join('');
+$('pfs').innerHTML=P.map(p=>`<div class="pf" id="pf_${p.k}"><div class="pfh"><b>${esc(p.n)}</b>${p.sub?`<small>${esc(p.sub)}</small>`:''}<a id="go_${p.k}" target="_blank" rel="noopener">${esc(p.lbl)}</a></div>
+<form class="pin" data-k="${p.k}"><div class="yen"><input id="pr_${p.k}" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="売れた価格を1つずつ" aria-label="${esc(p.n)}の売れた価格"></div><button type="submit">追加</button></form>
+<div class="chips" id="ch_${p.k}"></div>
+<button type="button" class="pastebtn" data-paste="${p.k}">一覧をまとめて貼り付け</button>
+<div class="paste" id="pa_${p.k}" hidden><p class="hint" style="margin:0 0 6px">${esc(p.n)}の売り切れ一覧で、画面を長押し→「すべてを選択」→コピーして、下に貼り付けてください。</p>
+<textarea id="pt_${p.k}" rows="3" placeholder="ここに貼り付け" aria-label="${esc(p.n)}の一覧を貼り付け"></textarea>
+<div class="ex" id="ex_${p.k}"></div><div class="acts"><button type="button" class="pri" data-addex="${p.k}" id="ax_${p.k}" disabled>チェックした価格を追加</button><button type="button" data-close="${p.k}">閉じる</button></div></div>
+<div class="pfs" id="st_${p.k}"></div></div>`).join('');
+
+/* 設定 */
+const SET=['gas','pack','basis','minP','minR','ship','shipCustom',...P.map(p=>'fee_'+p.k)];
+const ss=store.get('settings',{});SET.forEach(k=>{if(ss[k]!=null)$(k).value=ss[k]});
+const saveSet=()=>{const o={};SET.forEach(k=>o[k]=$(k).value);store.set('settings',o)};
+
+/* 商品データ */
+let items=store.get('items',[]);let curId=store.get('cur',null);
+function genLot(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',d=new Date(),pre=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  const used=new Set((typeof items!=='undefined'&&items||[]).map(i=>i.lot));let lot;
+  do{const b=new Uint32Array(5);crypto.getRandomValues(b);lot=pre+'-'+Array.from(b,x=>A[x%A.length]).join('')}while(used.has(lot));return lot}
+const newItem=jan=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),lot:genLot(),jan:jan||'',name:'',cost:'',prices:{},t:Date.now()});
+const cur=()=>items.find(i=>i.id===curId);
+const persist=()=>{items=items.filter(i=>i.id===curId||i.jan||i.name);store.set('items',items.slice(0,300));store.set('cur',curId)};
+items.forEach(i=>{if(!i.lot)i.lot=genLot()});
+if(!cur()){const it=newItem();items.unshift(it);curId=it.id}
+
+function janCheck(c){if(!/^\d{8}$|^\d{12,13}$/.test(c))return null;const d=c.padStart(13,'0').split('').map(Number);const s=d.slice(0,12).reduce((a,x,i)=>a+x*(i%2?3:1),0);return (10-s%10)%10===d[12]}
+const toNums=s=>String(s||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/(\d)[,，](?=\d{3}(?!\d))/g,'$1').split(/\D+/).map(Number).filter(n=>n>0);
+const parse=s=>toNums(s).sort((a,b)=>a-b);
+const med=a=>a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;
+
+function evalItem(it){
+  const cost=num(it.cost),pack=num($('pack').value),sv=$('ship').value;
+  const ship=sv==='custom'?num($('shipCustom').value):SHIP.find(s=>s[0]===sv)[2];
+  const minP=num($('minP').value),minR=num($('minR').value)/100,basis=$('basis').value;
+  const rows=P.map(p=>{const a=parse(it.prices[p.k]);if(!a.length)return{p,n:0};
+    const rate=num($('fee_'+p.k).value)/100,price=Math.round(basis==='min'?a[0]:med(a)),fee=Math.floor(price*rate),net=price-fee-ship-pack;
+    return{p,n:a.length,a,price,rate,fee,net,profit:net-cost}});
+  const best=rows.filter(r=>r.n).sort((x,y)=>y.profit-x.profit)[0]||null;
+  let v='—',col='',why='いずれかのサイトの売れた価格を入力してください。';
+  if(best){const roi=cost>0?best.profit/cost:null;
+    if(best.profit>=minP&&(roi===null||roi>=minR)){v='仕入れOK';col='var(--go)';why=`${best.p.n}で売れば最低利益 ${yen(minP)}・利益率 ${Math.round(minR*100)}% を満たします。`}
+    else if(best.profit>0){v='微妙';col='var(--mid)';why=best.profit<minP?`一番利益が出る${best.p.n}でも最低利益 ${yen(minP)} に届きません。`:`利益率が ${Math.round(minR*100)}% に届きません。`}
+    else{v='見送り';col='var(--no)';why='どのサイトでも手数料・送料を引くと赤字です。'}}
+  const cap=best?Math.floor(Math.max(0,Math.min(best.net-minP,best.net/(1+minR)))):0;
+  return{rows,best,v,col,why,cost,ship,pack,cap};
+}
+
+function fill(){const it=cur();if(typeof renderPhoto==='function')renderPhoto();$('jan').value=it.jan;$('name').value=it.name;$('cost').value=it.cost;P.forEach(p=>$('pr_'+p.k).value='');janInfo();links()}
+function janInfo(){const j=$('jan').value.trim(),el=$('janinfo');
+  if(!j){el.textContent='JANで出てこない商品は、商品名や型番を入れると検索リンクがそれで探します。';return}
+  const ok=janCheck(j);let t=ok===null?'桁数がJAN(8/13桁)と違います。':ok?'JANチェックOK。':'チェックディジット不一致。読み間違いの可能性があります。';
+  if(/^97[89]/.test(j))t+=' 書籍(ISBN)です。';el.textContent=t+' ヒットしない時は商品名を入れてください。'}
+function filt(){return{cond:fcond,ex:fcond!=='junk'&&$('exJunk').checked}}
+function links(){const q=$('name').value.trim()||$('jan').value.trim(),f=filt();
+  P.forEach(p=>{const a=$('go_'+p.k);if(q)a.href=p.url(q,f);else a.removeAttribute('href')});
+  const ft=f.cond==='junk'?'ジャンクのみ':({all:'',new:'新品・未使用',used:'中古'}[f.cond]+(f.ex?(f.cond!=='all'?'・':'')+'ジャンク除外':''));
+  $('fnote').textContent=ft?`「${ft}」:メルカリ・ヤフオクは条件をつけて開きます。ラクマ・Yahoo!フリマは開いた先で状態を選んでください(貼り付け取り込みでは自動でジャンクを外します)。`:''}
+
+function render(){
+  const it=cur(),r=evalItem(it);
+  P.forEach(p=>{const a=toNums(it.prices[p.k]);$('ch_'+p.k).innerHTML=a.map((n,i)=>`<button type="button" data-del="${p.k}:${i}" aria-label="${n}円を削除">${esc(yen(n))}<span aria-hidden="true">×</span></button>`).join('')+(a.length>1?`<button type="button" class="all" data-delall="${p.k}">すべて削除</button>`:'')});
+  P.forEach(p=>{const row=r.rows.find(x=>x.p===p),el=$('st_'+p.k);$('pf_'+p.k).classList.toggle('best',!!(r.best&&r.best.p===p));
+    el.innerHTML=row.n?`<span>${row.n}件</span><span>中央値 <strong>${yen(med(row.a))}</strong></span><span>${yen(row.a[0])}〜${yen(row.a[row.a.length-1])}</span><span class="pr">利益 ${yen(row.profit)}</span>`:'<span>未入力</span>'});
+  const tag=$('tag');tag.style.setProperty('--v',r.col||'var(--line)');document.querySelector('.col').style.setProperty('--v',r.col||'var(--ink)');
+  $('verdict').textContent=r.v;$('profit').textContent=yen(r.best?r.best.profit:0);
+  $('tagName').textContent=it.name||it.jan||'商品未選択';$('lot').textContent=it.lot||'';
+  $('why').textContent=r.why;
+  if(r.best){const b=r.best;
+    $('ratio').textContent=`${b.p.n}で売った場合`+(r.cost>0?` ・ 仕入れ比 ${Math.round(b.profit/r.cost*100)}%`:'');
+    const R=[[`販売価格(${$('basis').value==='min'?'最安':'中央値'})`,b.price],[`手数料 ${+(b.rate*100).toFixed(1)}%`,-b.fee],['送料',-r.ship],['梱包材など',-r.pack],['仕入れ値',-r.cost]];
+    $('bd').innerHTML=R.map(x=>`<tr><td>${esc(x[0])}</td><td>${yen(x[1])}</td></tr>`).join('')+`<tr class="tot"><td>利益</td><td>${yen(b.profit)}</td></tr>`;
+    $('cap').innerHTML=`${esc(b.p.n)}で売るなら、仕入れは <b>${yen(r.cap)}</b> まで`;
+  }else{$('ratio').textContent='見込み利益';$('bd').innerHTML='';$('cap').textContent='相場を入れると仕入れ上限が出ます。'}
+  nextBtn(it,r);
+  renderList();
+}
+let inFrame=true;try{inFrame=window.top!==window.self}catch{}
+const gasUrl=()=>{const u=$('gas').value.trim();return /^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(u)?u:''};
+function rowData(it,r){const o={id:it.id,lot:it.lot,jan:it.jan,name:it.name,cost:num(it.cost)||''};
+  r.rows.forEach(x=>o[x.p.k]=x.n?x.price:'');o.best=r.best?r.best.p.n:'';o.profit=r.best?r.best.profit:'';o.v=r.best?r.v:'未判定';o.cap=r.best?r.cap:'';return o}
+function nextBtn(it,r){const a=$('next'),u=gasUrl(),has=!!(it.jan||it.name);
+  a.textContent=u&&has?(it.sent?'更新して次へ':'登録して次の商品へ'):'次の商品';
+  if(u&&has&&inFrame)a.href=u+'?'+new URLSearchParams(rowData(it,r)).toString();else a.removeAttribute('href');
+  $('gasState').textContent=$('gas').value.trim()?(u?'連携中:「次の商品」で登録されます。':'URLの形式が違います(…/exec で終わるURL)。'):'未設定(設定すると「次の商品」で登録できます)'}
+function renderList(){
+  const L=items.filter(i=>i.jan||i.name);
+  const todo=L.filter(i=>!evalItem(i).best).length;
+  $('lcount').textContent=L.length?`${L.length}件(未判定 ${todo})`:'';
+  $('list').innerHTML=L.length?L.map(i=>{const r=evalItem(i);
+    const th=photos.get(i.id);
+    return`<li data-id="${esc(i.id)}" class="${i.id===curId?'cur':''}${th?' hasth':''}">${th?`<img class="th" alt="" src="${th.startsWith('data:image/jpeg')?th:''}">`:''}<span class="n">${esc(i.name||i.jan)}</span><span class="p" style="color:${r.col||'inherit'}">${r.best?esc(yen(r.best.profit)):'—'}</span><span class="d">${esc(i.lot||'')}${i.jan?' ・ '+esc(i.jan):''}${i.cost?' ・ 仕入'+esc(yen(num(i.cost))):''}${i.sent?' ・ 登録済':''}</span><span class="v" style="color:${r.col||'var(--mute)'}">${esc(r.best?r.v+'('+r.best.p.n+')':'未判定')}</span></li>`}).join('')
+    :'<li class="empty" style="display:block;cursor:auto">スキャンした商品がここに並びます。</li>';
+}
+function select(id){curId=id;persist();fill();render()}
+function addCode(code){let it=items.find(i=>i.jan===code);const dup=!!it;
+  if(!it){const c=cur();if(c&&!c.jan&&!c.name){c.jan=code;it=c}else{it=newItem(code);items.unshift(it)}}
+  persist();return{it,dup}}
+
+/* 写真(端末内のIndexedDBに保存) */
+const idb=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('sedori',1);r.onupgradeneeded=()=>r.result.createObjectStore('ph');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const run=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('ph',m);f(t.objectStore('ph'));t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}));
+  return{put:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k)),
+    all:()=>open().then(db=>new Promise((res,rej)=>{const out=new Map(),c=db.transaction('ph').objectStore('ph').openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.set(x.key,x.value);x.continue()}else res(out)};c.onerror=()=>rej(c.error)}))}})();
+let photos=new Map();
+function shrink(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),i=new Image();
+  i.onload=()=>{const sc=Math.min(1,640/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*sc);c.height=Math.round(i.naturalHeight*sc);
+    c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.72))};
+  i.onerror=()=>{URL.revokeObjectURL(url);rej()};i.src=url})}
+async function setPhoto(file){const it=cur();try{const d=await shrink(file);photos.set(it.id,d);it.photoT=Date.now();persist();idb.put(it.id,d).catch(()=>{});renderPhoto();renderList()}catch{$('msg').textContent='画像を読み込めませんでした。'}}
+function renderPhoto(){const d=photos.get(curId);$('ph').innerHTML='';if(d){const im=document.createElement('img');im.src=d;im.alt='商品写真';$('ph').appendChild(im)}else $('ph').innerHTML='<span>写真なし</span>';$('phDel').hidden=!d}
+['phCam','phLib'].forEach(k=>$(k).addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)setPhoto(f);e.target.value=''}));
+$('phDel').addEventListener('click',()=>{const it=cur();photos.delete(it.id);it.photoT=0;persist();idb.del(it.id).catch(()=>{});renderPhoto();renderList()});
+idb.all().then(m=>{photos=m;renderPhoto();renderList()}).catch(()=>{});
+
+/* 状態の絞り込み */
+let fcond=store.get('fcond','all');
+function paintCond(){document.querySelectorAll('#cond button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===fcond)));$('exJunk').disabled=fcond==='junk';$('exJunk').parentNode.style.opacity=fcond==='junk'?.45:1}
+$('exJunk').checked=store.get('exJunk',true);
+$('cond').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;fcond=b.dataset.c;store.set('fcond',fcond);paintCond();links();P.forEach(p=>{if(exData[p.k])reflag(p.k)})});
+$('exJunk').addEventListener('change',()=>{store.set('exJunk',$('exJunk').checked);links();P.forEach(p=>{if(exData[p.k])reflag(p.k)})});
+
+/* 一覧の貼り付けから価格を取り出す */
+const exData={};
+const NOISE=/送料|ポイント|クーポン|割引|OFF|off|還元|手数料|開始|入札|残り|件|円以上|円以下|まで|合計|税込み?\s*$/;
+function extract(text){
+  const t=String(text||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/，/g,',');
+  const lines=t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const PR=/(?:[¥￥]\s*([0-9][0-9,]*))|(?:([0-9][0-9,]*)\s*円)/g,hasP=l=>/[¥￥]\s*[0-9]|[0-9]\s*円/.test(l);
+  const isNoise=l=>NOISE.test(l)&&!/落札/.test(l);
+  const strip=l=>l.replace(/(?:[¥￥]\s*[0-9][0-9,]*)|(?:[0-9][0-9,]*\s*円)/g,'').replace(/落札価格|落札|即決|価格|税込|SOLD|sold/g,'').trim();
+  const isTitle=l=>!hasP(l)&&!isNoise(l)&&l.length>=4;
+  const p0=lines.findIndex(l=>hasP(l)&&!isNoise(l));
+  const dir=p0>0&&lines.slice(Math.max(0,p0-3),p0).some(isTitle)?-1:1;
+  const out=[];
+  lines.forEach((l,i)=>{if(isNoise(l))return;let m;PR.lastIndex=0;
+    while((m=PR.exec(l))){const v=Number((m[1]||m[2]).replace(/,/g,''));if(!(v>=50&&v<=10000000))continue;
+      let title=strip(l);
+      if(title.length<4){title='';for(let j=i+dir,n=0;j>=0&&j<lines.length&&n<3;j+=dir,n++){if(hasP(lines[j])&&!isNoise(lines[j]))break;if(isTitle(lines[j])){title=lines[j];break}}}
+      out.push({v,ctx:title.slice(0,40),junk:JUNK_RE.test(title+' '+l)})}});
+  return out.slice(0,120)}
+function reflag(k){const d=exData[k];if(!d)return;const f=filt();
+  const base=d.filter(x=>!(f.ex&&x.junk)).map(x=>x.v).sort((a,b)=>a-b),m=base.length?med(base):0;
+  d.forEach(x=>{x.out=m&&(x.v<m*.3||x.v>m*3);x.on=!(f.ex&&x.junk)&&!x.out&&!(f.cond==='junk'&&!x.junk&&false)});renderEx(k)}
+function renderEx(k){const d=exData[k]||[],el=$('ex_'+k);
+  if(!d.length){el.innerHTML=$('pt_'+k).value.trim()?'<p class="sum">価格が見つかりませんでした。売り切れ一覧の画面全体をコピーしてください。</p>':'';$('ax_'+k).disabled=true;return}
+  const on=d.filter(x=>x.on).length,j=d.filter(x=>x.junk).length,o=d.filter(x=>x.out).length;
+  el.innerHTML=`<p class="sum">${d.length}件見つかりました${j?`・ジャンク等 ${j}件`:''}${o?`・相場から外れた価格 ${o}件`:''}(チェックを外した物は追加しません)</p>`+
+    d.map((x,i)=>`<label class="exr"><input type="checkbox" data-k="${k}" data-i="${i}"${x.on?' checked':''}><b>${esc(yen(x.v))}</b><span>${x.junk?'<em>ジャンク等</em>':''}${x.out?'<em>外れ値</em>':''}${esc(x.ctx)}</span></label>`).join('');
+  $('ax_'+k).disabled=!on;$('ax_'+k).textContent=`チェックした ${on}件を追加`}
+$('pfs').addEventListener('input',e=>{const t=e.target;if(!t.id||!t.id.startsWith('pt_'))return;const k=t.id.slice(3);exData[k]=extract(t.value);reflag(k)});
+$('pfs').addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox'||!c.dataset.k)return;const x=exData[c.dataset.k][+c.dataset.i];x.on=c.checked;
+  const d=exData[c.dataset.k],on=d.filter(y=>y.on).length,b=$('ax_'+c.dataset.k);b.disabled=!on;b.textContent=`チェックした ${on}件を追加`});
+$('pfs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.paste){const k=b.dataset.paste,pa=$('pa_'+k);pa.hidden=!pa.hidden;if(!pa.hidden)$('pt_'+k).focus();return}
+  if(b.dataset.close){const k=b.dataset.close;$('pa_'+k).hidden=true;return}
+  if(b.dataset.addex){const k=b.dataset.addex,add=(exData[k]||[]).filter(x=>x.on).map(x=>x.v);if(!add.length)return;
+    const it=cur();it.prices[k]=[...toNums(it.prices[k]),...add].join(' ');persist();
+    $('pt_'+k).value='';exData[k]=null;$('ex_'+k).innerHTML='';$('pa_'+k).hidden=true;render();$('msg').textContent='';
+    $('st_'+k).scrollIntoView({behavior:'smooth',block:'center'})}});
+paintCond();
+
+/* 入力 */
+['jan','name','cost'].forEach(k=>$(k).addEventListener('input',()=>{cur()[k]=$(k).value.trim();persist();if(k!=='cost'){janInfo();links()}render()}));
+$('pfs').addEventListener('submit',e=>{e.preventDefault();const k=e.target.dataset.k,inp=$('pr_'+k),add=toNums(inp.value);inp.value='';inp.focus();
+  if(!add.length)return;const it=cur();it.prices[k]=[...toNums(it.prices[k]),...add].join(' ');persist();render()});
+$('pfs').addEventListener('click',e=>{const da=e.target.closest('button[data-delall]');if(da){cur().prices[da.dataset.delall]='';persist();render();return}
+  const b=e.target.closest('button[data-del]');if(!b)return;const [k,i]=b.dataset.del.split(':'),it=cur(),a=toNums(it.prices[k]);
+  a.splice(+i,1);it.prices[k]=a.join(' ');persist();render()});
+SET.forEach(k=>$(k).addEventListener('input',()=>{$('shipCustomWrap').hidden=$('ship').value!=='custom';saveSet();render()}));
+$('list').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li){select(li.dataset.id);window.scrollTo({top:0,behavior:'smooth'})}});
+$('next').addEventListener('click',e=>{const it=cur(),u=gasUrl(),has=!!(it.jan||it.name);
+  if(u&&has){it.sent=Date.now();persist();
+    if(inFrame){$('smsg').textContent='登録用のタブが開きます。「登録しました」と出たら閉じて戻ってください。'+(photos.get(it.id)?'(写真はこの画面からは送れません。ファイル版で送れます)':'')}
+    else{e.preventDefault();$('smsg').textContent='登録中…';
+      const data=rowData(it,evalItem(it)),ph=photos.get(it.id),sendPh=!!(ph&&it.photoT&&it.photoSent!==it.photoT);if(sendPh)data.photo=ph;
+      fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data)})
+       .then(()=>{if(sendPh){it.photoSent=it.photoT;persist()}$('smsg').textContent='スプレッドシートに送信しました:'+(it.name||it.jan)}).catch(()=>{it.sent=0;persist();renderList();$('smsg').textContent='送信できませんでした。通信状態を確認してください。'})}}
+  else{e.preventDefault();$('smsg').textContent=''}
+  setTimeout(goNext,0)});
+function goNext(){const L=items.filter(i=>(i.jan||i.name)&&!evalItem(i).best&&i.id!==curId);
+  if(L.length)select(L[L.length-1].id);else{const it=newItem();items.unshift(it);select(it.id)}window.scrollTo({top:0,behavior:'smooth'})}
+$('lotCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(cur().lot);$('lotCopy').textContent='コピー済'}catch{$('lotCopy').textContent='失敗'}setTimeout(()=>$('lotCopy').textContent='コピー',1500)});
+$('gasCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('gasCode').textContent);$('gasCopy').textContent='コピーしました'}catch{$('gasCopy').textContent='コピーできません。長押しで選択してください'}});
+$('clear').addEventListener('click',()=>{const b=$('clear');
+  if(b.dataset.armed){photos.forEach((v,k)=>idb.del(k).catch(()=>{}));photos=new Map();const it=newItem();items=[it];curId=it.id;persist();fill();render();b.textContent='リストを空にする';delete b.dataset.armed;$('hmsg').textContent='空にしました。'}
+  else{b.dataset.armed=1;b.textContent='本当に消す?';setTimeout(()=>{b.textContent='リストを空にする';delete b.dataset.armed},4000)}});
+$('copy').addEventListener('click',async()=>{const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+  const rows=items.filter(i=>i.jan||i.name).map(i=>{const r=evalItem(i);return[i.lot,i.jan,i.name,num(i.cost),...P.map(p=>{const x=r.rows.find(y=>y.p===p);return x.n?x.price:''}),r.best?r.best.p.n:'',r.best?r.best.profit:'',r.v,r.best?r.cap:''].map(q).join(',')});
+  const csv=['ロット番号,JAN,商品名,仕入れ値,'+P.map(p=>p.n+'相場').join(',')+',最適販路,利益,判定,仕入れ上限',...rows].join('\n');
+  try{await navigator.clipboard.writeText(csv);$('hmsg').textContent='コピーしました。スプレッドシートに貼り付けできます。'}catch{$('hmsg').textContent='コピーできませんでした。'}});
+
+/* ZXing */
+let zxp=null,reader=null;
+function loadZX(){if(window.ZXing)return Promise.resolve(window.ZXing);if(zxp)return zxp;
+  zxp=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=()=>res(window.ZXing);s.onerror=()=>{zxp=null;rej(new Error('load'))};document.head.appendChild(s)});return zxp}
+function zxReader(Z,hard){const h=new Map();if(hard)h.set(Z.DecodeHintType.TRY_HARDER,true);
+  h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);const r=new Z.MultiFormatReader();r.setHints(h);return r}
+const zxDecode=(Z,r,c)=>{try{return r.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText()}catch{return null}};
+
+/* 写真 */
+function toCanvas(img,max,rot){const sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.round(img.naturalWidth*sc),h=Math.round(img.naturalHeight*sc);
+  const c=document.createElement('canvas');c.width=rot?h:w;c.height=rot?w:h;const x=c.getContext('2d');if(rot){x.translate(h,0);x.rotate(Math.PI/2)}x.drawImage(img,0,0,w,h);return c}
+async function decodeFile(f){const url=URL.createObjectURL(f);
+  try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    if('BarcodeDetector' in window){try{const r=await new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']}).detect(toCanvas(img,2000));if(r[0])return r[0].rawValue}catch{}}
+    const Z=await loadZX(),r=zxReader(Z,true);
+    for(const [m,rot] of [[1600,false],[1000,false],[1600,true],[2400,false]]){const t=zxDecode(Z,r,toCanvas(img,m,rot));if(t)return t}
+    return null}finally{URL.revokeObjectURL(url)}}
+$('file').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;$('msg').textContent='読み取り中…';
+  try{const code=await decodeFile(f);
+    if(code){const {it,dup}=addCode(code);select(it.id);$('msg').textContent=(dup?'リストにある商品です:':'読み取りました:')+code}
+    else $('msg').textContent='読み取れませんでした。バーコードを大きく・ピントを合わせて撮り直すか、数字を入力してください。'}
+  catch{$('msg').textContent='読み取りに失敗しました。数字を直接入力してください。'}
+  e.target.value=''});
+
+/* 連続スキャン */
+let stream=null,scanning=false,det=null,ac=null,cand='',candN=0,lastCode='',lastT=0,session=[];
+const grabC=document.createElement('canvas');
+function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1500;g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch{}}
+let smode='bar',tBusy=false,tSeen=new Map();
+function setMode(m){smode=m;document.querySelectorAll('.stabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m)));
+  $('frame').classList.toggle('text',m==='text');$('bbox').hidden=m!=='bar';$('tbox').hidden=m!=='text';$('scnt').hidden=m!=='bar';
+  $('sclaude').hidden=!(m==='text'&&samp);
+  if(m==='bar'){$('toast').textContent='バーコードを枠に合わせてください'}
+  else{$('toast').textContent='型番やラベルの文字を枠に入れてください';$('skw').value=$('kw').value;textTick()}}
+document.querySelector('.stabs').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==smode)setMode(b.dataset.m)});
+async function openScanner(mode){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){noCam();return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}catch{noCam();return}
+  $('scanner').hidden=false;document.body.style.overflow='hidden';
+  const v=$('video');v.srcObject=stream;try{await v.play()}catch{}
+  const tr=stream.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};$('torch').hidden=!caps.torch;
+  det=null;if('BarcodeDetector' in window){try{const sup=await BarcodeDetector.getSupportedFormats();const f=['ean_13','ean_8','upc_a','upc_e'].filter(x=>sup.includes(x));if(f.length)det=new BarcodeDetector({formats:f})}catch{}}
+  if(!det){try{const Z=await loadZX();reader=zxReader(Z,false)}catch{$('toast').textContent='読み取り部品を読み込めませんでした'}}
+  session=[];renderSession();tSeen=new Map();$('tcands').innerHTML='';scanning=true;setMode(mode==='text'?'text':'bar');tick();
+}
+/* 文字のライブ読み取り(端末内OCR) */
+function frameCanvas(max){const v=$('video');if(v.readyState<2||!v.videoWidth)return null;
+  const vw=v.videoWidth,vh=v.videoHeight,cw=vw*.86,ch=Math.min(vh*.5,cw*.6),sc=Math.min(1,max/cw),c=document.createElement('canvas');
+  c.width=Math.round(cw*sc);c.height=Math.round(ch*sc);c.getContext('2d').drawImage(v,(vw-cw)/2,(vh-ch)/2,cw,ch,0,0,c.width,c.height);return c}
+async function textTick(){if(!scanning||smode!=='text'||tBusy)return;tBusy=true;$('frame').classList.add('busy');
+  try{await ensureTess(m=>{if(/load/.test(m.status))$('toast').textContent='初回の準備中…(読み取りデータを取得しています)'});
+    const c=frameCanvas(1100);if(c){const {data}=await tWorker.recognize(c);if(scanning&&smode==='text'){const list=textToCands(data.text);
+      list.forEach(t=>tSeen.set(t,(tSeen.get(t)||0)+1));renderTC();
+      $('toast').textContent=list.length?'候補をタップして検索欄へ':'型番やラベルの文字を枠に入れてください'}}}
+  catch{$('toast').textContent='文字の読み取りを準備できませんでした。通信状態を確認してください。'}
+  finally{tBusy=false;$('frame').classList.remove('busy');if(scanning&&smode==='text')setTimeout(textTick,500)}}
+function renderTC(){const L=$('tcands');L.innerHTML='';
+  [...tSeen.entries()].sort((a,b)=>b[1]-a[1]).slice(0,14).forEach(([t])=>{const b=document.createElement('button');b.type='button';b.textContent=t;
+    b.addEventListener('click',()=>{const v=$('skw').value.trim();$('skw').value=v&&!v.includes(t)?v+' '+t:t;$('skw').dispatchEvent(new Event('input',{bubbles:true}))});L.appendChild(b)})}
+$('sgo').addEventListener('click',()=>{const n=$('skw').value.trim();if(!n){$('toast').textContent='候補をタップするか、言葉を入力してください';return}
+  const shot=frameCanvas(640);closeScanner();if(shot)ocrPhoto=shot.toDataURL('image/jpeg',.72);startByName(n)});
+$('sclaude').addEventListener('click',async()=>{const c=frameCanvas(1400);if(!c||!samp)return;$('toast').textContent='Claudeが読み取り中…';
+  try{const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));const list=await ocrClaude(blob);list.forEach((t,i)=>tSeen.set(t,100-i));renderTC();$('toast').textContent='候補をタップして検索欄へ'}
+  catch{$('toast').textContent='読み取れませんでした。もう一度お試しください。'}});
+function photoMode(){$('live').hidden=true;$('photoBtn').hidden=false;$('photoAlt').hidden=true}
+function noCam(){camOK=false;photoMode();$('msg').textContent='この画面ではカメラを直接使えないため、写真で読み取るモードに切り替えました。ファイル版を自分のサイトに置くと連続スキャンできます。'}
+async function grab(){const v=$('video');if(v.readyState<2||!v.videoWidth)return null;
+  if(det){const r=await det.detect(v);return r[0]?r[0].rawValue:null}
+  if(!reader)return null;const vw=v.videoWidth,vh=v.videoHeight,cw=vw*.84,ch=vh*.42,w=800;
+  grabC.width=w;grabC.height=Math.round(w*ch/cw);grabC.getContext('2d',{willReadFrequently:true}).drawImage(v,(vw-cw)/2,(vh-ch)/2,cw,ch,0,0,grabC.width,grabC.height);
+  return zxDecode(window.ZXing,reader,grabC)}
+function tick(){if(!scanning)return;setTimeout(async()=>{try{if(smode==='bar'){const c=await grab();if(c)hit(c.trim())}}catch{}tick()},110)}
+function hit(code){if(janCheck(code)===false||!/^\d{8,13}$/.test(code))return;
+  if(code!==cand){cand=code;candN=1;return}if(++candN<2)return;
+  const now=Date.now();if(code===lastCode&&now-lastT<2500)return;lastCode=code;lastT=now;
+  const {dup}=addCode(code);beep();try{navigator.vibrate&&navigator.vibrate(60)}catch{}
+  const fr=$('frame');fr.classList.add('hit');setTimeout(()=>fr.classList.remove('hit'),300);
+  session=session.filter(s=>s.code!==code);session.unshift({code,dup});renderSession();
+  $('toast').textContent=(dup?'リストにあります ':'追加 ')+code;renderList()}
+function renderSession(){$('scnt').textContent=session.length+'件';$('slist').innerHTML=session.slice(0,20).map(s=>`<span class="${s.dup?'dup':''}">${esc(s.code)}</span>`).join('')}
+function closeScanner(){scanning=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('scanner').hidden=true;document.body.style.overflow='';
+  if(session.length){const it=items.find(i=>i.jan===session[session.length-1].code);if(it)select(it.id);$('msg').textContent=`${session.length}件スキャンしました。リストから順に判定できます。`}}
+$('live').addEventListener('click',()=>openScanner('bar'));
+let camOK=true;
+{const pp=document.permissionsPolicy||document.featurePolicy;let ok=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+ try{if(ok&&pp&&pp.allowsFeature)ok=pp.allowsFeature('camera')}catch{}if(!ok){camOK=false;photoMode()}}
+document.querySelector('label.ocr').addEventListener('click',e=>{if(camOK){e.preventDefault();openScanner('text')}});
+$('photoAlt').addEventListener('click',()=>$('file').click());
+$('lensBtn').addEventListener('click',()=>{$('lens').hidden=false});
+function startByName(n){
+  let it=items.find(i=>!i.jan&&i.name===n);
+  if(!it){const c=cur();if(c&&!c.jan&&!c.name){it=c}else{it=newItem();items.unshift(it)}it.name=n}
+  if(ocrPhoto&&!photos.get(it.id)){photos.set(it.id,ocrPhoto);it.photoT=Date.now();idb.put(it.id,ocrPhoto).catch(()=>{})}
+  ocrPhoto=null;$('cands').hidden=true;
+  persist();select(it.id);
+  $('msg').textContent='「'+n+'」で相場を探せます。下の各サイトのボタンを押してください。';
+  $('pfs').scrollIntoView({behavior:'smooth',block:'start'})}
+$('lensForm').addEventListener('submit',e=>{e.preventDefault();const n=$('lensName').value.trim();if(!n){$('lensName').focus();return}
+  $('lensName').value='';$('lens').hidden=true;startByName(n)});
+/* 画像から文字を読み取る:Claude上ではClaudeが読み取り、ファイル版ではTesseract.js(端末内OCR) */
+let samp=null,ocrPhoto=null,tWorker=null;
+(async()=>{try{if(window.claude&&window.claude.use){const s=await window.claude.use('sample');if(s){const l=s.limits?await s.limits():null;if(l&&l.images)samp=s}}}catch{}})();
+function toBlob(file,max){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),i=new Image();
+  i.onload=()=>{const sc=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*sc);c.height=Math.round(i.naturalHeight*sc);
+    c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.85)};
+  i.onerror=()=>{URL.revokeObjectURL(url);rej()};i.src=url})}
+const uniq=a=>{const seen=new Set();return a.map(x=>String(x||'').replace(/\s+/g,' ').trim()).filter(x=>x.length>=2&&x.length<=60&&!seen.has(x.toLowerCase())&&seen.add(x.toLowerCase()))};
+async function ocrClaude(blob){
+  const prompt='あなたは中古品の仕入れを手伝います。画像は商品、またはその箱・ラベル・銘板です。写っている文字を読み、フリマサイトで同じ商品を検索するための情報を、次のJSONだけで返してください(説明文は不要)。\n{"query":"検索に最適な短いキーワード(メーカー名+商品名、型番があれば型番を含める)","brand":"メーカー・ブランド名","name":"商品名","model":"型番(写っていなければ空文字)","texts":["読み取れた主な文字列を最大8個"]}\n写っていない型番を推測で作らないでください。';
+  const r=await samp(prompt,{images:[blob],modelTier:'quick',cache:false});
+  const m=String(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw new Error('parse');const j=JSON.parse(m[0]);
+  return uniq([j.query,[j.brand,j.model].filter(Boolean).join(' '),j.model,[j.brand,j.name].filter(Boolean).join(' '),j.name,...(Array.isArray(j.texts)?j.texts:[])])}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+let tLog=null,tInit=null;
+function ensureTess(log){tLog=log;if(tWorker)return Promise.resolve(tWorker);
+  return tInit||(tInit=(async()=>{if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    tWorker=await Tesseract.createWorker(['jpn','eng'],1,{logger:m=>{try{tLog&&tLog(m)}catch{}}});return tWorker})().catch(e=>{tInit=null;throw e}))}
+async function ocrLocal(blob){
+  await ensureTess(m=>{if(m.status==='recognizing text')$('msg').textContent='文字を読み取り中… '+Math.round(m.progress*100)+'%';else if(/load/.test(m.status))$('msg').textContent='初回の準備中…(読み取りデータを取得しています)'});
+  const {data}=await tWorker.recognize(blob);return textToCands(data.text)}
+function textToCands(text){const T=String(text||'');
+  const lines=T.split('\n').map(l=>l.replace(/([^\x00-\x7F])\s+(?=[^\x00-\x7F])/g,'$1').trim()).filter(l=>/[A-Za-z0-9\u3040-\u30ff\u4e00-\u9fff]{2}/.test(l));
+  const models=(T.match(/\b(?=[A-Za-z0-9\-\/]*\d)(?=[A-Za-z0-9\-\/]*[A-Za-z])[A-Za-z0-9][A-Za-z0-9\-\/]{3,}\b/g)||[]);
+  return uniq([...models,...lines]).slice(0,12)}
+function showCands(list,how){const L=$('candList');L.innerHTML='';
+  list.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(i===0)b.className='top';
+    b.addEventListener('click',()=>{const v=$('kw').value.trim();$('kw').value=v&&!v.includes(t)?v+' '+t:t;$('kw').focus()});L.appendChild(b)});
+  $('candHead').textContent=how+'。タップすると検索欄に入ります(複数タップで組み合わせ可)';$('cands').hidden=!list.length}
+$('ocrFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  $('cands').hidden=true;$('msg').textContent='画像から文字を読み取り中…';
+  try{shrink(f).then(d=>ocrPhoto=d).catch(()=>{});
+    const blob=await toBlob(f,1400);let list=null,how='';
+    if(samp){try{list=await ocrClaude(blob);how='Claudeが読み取った候補'}catch(err){if(err&&err.code==='not_granted')samp=null;if(err&&err.code==='rate_limited'){$('msg').textContent='少し時間をおいてもう一度お試しください。';return}}}
+    if(!list){list=await ocrLocal(blob);how='読み取った文字'}
+    if(list&&list.length){showCands(list,how);$('msg').textContent='候補から選んで「検索」を押してください。'}
+    else $('msg').textContent='文字を読み取れませんでした。ラベルや型番に寄って、明るい場所で撮り直してください。'}
+  catch{$('msg').textContent='読み取りに失敗しました。通信状態を確認するか、文字に寄って撮り直してください。'}});
+$('kwForm').addEventListener('submit',e=>{e.preventDefault();const n=$('kw').value.trim();if(!n){$('kw').focus();return}
+  $('kw').value='';$('kw').blur();startByName(n)});
+$('sclose').addEventListener('click',closeScanner);$('sdone').addEventListener('click',closeScanner);
+let torchOn=false;$('torch').addEventListener('click',async()=>{try{torchOn=!torchOn;await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]})}catch{}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanning)closeScanner()});
+
+$('shipCustomWrap').hidden=$('ship').value!=='custom';
+/* すべての入力欄に「×」(一発消去)ボタン */
+document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]),textarea').forEach(el=>{
+  if(el.closest('.cw'))return;
+  if(!el.hasAttribute('placeholder'))el.setAttribute('placeholder',' ');
+  const w=document.createElement('span');w.className='cw';
+  const fl=getComputedStyle(el).flexGrow;if(fl&&fl!=='0')w.style.flex='1 1 0%';
+  el.parentNode.insertBefore(w,el);w.appendChild(el);
+  const b=document.createElement('button');b.type='button';b.className='clr';b.setAttribute('aria-label','入力を消す');
+  b.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>';
+  b.addEventListener('mousedown',e=>e.preventDefault());
+  b.addEventListener('click',()=>{el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.focus()});
+  w.appendChild(b)});
+
+persist();fill();render();
+}
+</script>
+</body>
+</html>
