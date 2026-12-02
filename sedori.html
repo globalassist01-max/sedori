@@ -189,6 +189,8 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
 .srow input{background:#fff;color:#1b1b1f;border:0}
 .srow button{width:auto!important;margin:0!important;min-height:48px!important;flex:none;padding:6px 18px}
 .sfoot .sub2{background:rgba(255,255,255,.15)!important;border-color:rgba(255,255,255,.4)!important;min-height:44px!important;font-size:15px!important}
+.sfoot .shutter{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff!important;color:#1b1b1f!important;border:0!important;min-height:56px!important;margin:6px 0 4px!important;font-size:17px!important}
+.sfoot .shutter svg{width:24px;height:24px}.sfoot .shutter:disabled{opacity:.6}
 .sfoot button{width:100%;margin-top:10px;background:var(--red);border-color:var(--red);color:#fff;font-size:17px;min-height:52px}
 </style>
 </head>
@@ -272,13 +274,13 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
       </ol>
       <p class="hint">初回の設定はPCのほうが楽です。URLを知っている人は誰でも書き込めるので、他人に教えないでください。</p>
       <div class="acts" style="margin:8px 0"><button id="gasCopy" type="button">スクリプトをコピー</button></div>
-      <pre id="gasCode">// フリマ利益判定 → Googleスプレッドシート登録用スクリプト(写真・ロット番号・売却登録対応版)
+      <pre id="gasCode">// フリマ利益判定 → Googleスプレッドシート登録用スクリプト(写真・ロット番号・売却登録・文字読み取り対応版)
 // スプレッドシートの「拡張機能 &gt; Apps Script」に貼り付けて、ウェブアプリとしてデプロイしてください。
 // 写真はGoogleドライブの「フリマ利益判定_写真」フォルダにも保存されます(非公開のまま)。
 const SHEET_NAME = &#x27;仕入れ判定&#x27;;
 const SETTING_NAME = &#x27;設定&#x27;;
 const FOLDER_NAME = &#x27;フリマ利益判定_写真&#x27;;
-const SETUP_VERSION = &#x27;3&#x27;;
+const SETUP_VERSION = &#x27;4&#x27;;
 const HEAD = [&#x27;登録日時&#x27;, &#x27;ロット番号&#x27;, &#x27;ID&#x27;, &#x27;JAN&#x27;, &#x27;商品名&#x27;, &#x27;仕入れ値&#x27;, &#x27;メルカリ相場&#x27;, &#x27;ラクマ相場&#x27;,
   &#x27;Yahoo!フリマ相場&#x27;, &#x27;ヤフオク相場&#x27;, &#x27;最適販路&#x27;, &#x27;見込み利益&#x27;, &#x27;判定&#x27;, &#x27;仕入れ上限&#x27;, &#x27;写真&#x27;, &#x27;写真リンク&#x27;];
 const SALE_HEAD = [&#x27;状態&#x27;, &#x27;販売先&#x27;, &#x27;実売価格&#x27;, &#x27;手数料率&#x27;, &#x27;配送方法&#x27;, &#x27;送料・梱包&#x27;, &#x27;実利益&#x27;, &#x27;売却日&#x27;];
@@ -300,6 +302,7 @@ function doGet(e) {
 function doPost(e) {
   const p = JSON.parse((e.postData &amp;&amp; e.postData.contents) || &#x27;{}&#x27;);
   if (p.action === &#x27;sale&#x27;) return json_(sale_(p));
+  if (p.action === &#x27;ocr&#x27;) return json_(ocr_(p));
   return save_(p);
 }
 
@@ -314,7 +317,7 @@ function save_(p) {
       n(p.merc), n(p.rakuma), n(p.yfrima), n(p.yauc), p.best || &#x27;&#x27;, n(p.profit), p.v || &#x27;&#x27;, n(p.cap)];
     let r = findRow_(sh, COL.id, p.id);
     const isNew = r &lt; 2;
-    if (isNew) r = sh.getLastRow() + 1;
+    if (isNew) r = lastRow_(sh) + 1;                            // データの最終行の次へ
     sh.getRange(r, 1, 1, row.length).setValues([row]);         // 同じ商品は上書き
     if (isNew || !sh.getRange(r, COL.status).getValue()) sh.getRange(r, COL.status).setValue(&#x27;在庫&#x27;);
     formulas_(sh, r, 1, true);
@@ -363,6 +366,41 @@ function sale_(p) {
   }
 }
 
+/* 画像の文字読み取り(Googleドライブの文字認識を使用。読み取り後、一時ファイルは削除) */
+function ocr_(p) {
+  const m = String(p.image || &#x27;&#x27;).match(/^data:(image\/(?:jpeg|png));base64,(.+)$/);
+  if (!m) return { ok: false, error: &#x27;画像が届きませんでした&#x27; };
+  const token = ScriptApp.getOAuthToken();
+  const headers = { Authorization: &#x27;Bearer &#x27; + token };
+  const boundary = &#x27;sedori&#x27; + Date.now();
+  const meta = JSON.stringify({ name: &#x27;sedori_ocr_tmp_&#x27; + Date.now(), mimeType: &#x27;application/vnd.google-apps.document&#x27; });
+  const head = Utilities.newBlob(&#x27;--&#x27; + boundary + &#x27;\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n&#x27; + meta +
+    &#x27;\r\n--&#x27; + boundary + &#x27;\r\nContent-Type: &#x27; + m[1] + &#x27;\r\n\r\n&#x27;).getBytes();
+  const tail = Utilities.newBlob(&#x27;\r\n--&#x27; + boundary + &#x27;--&#x27;).getBytes();
+  const payload = head.concat(Utilities.base64Decode(m[2])).concat(tail);
+  let id = &#x27;&#x27;;
+  try {
+    const up = UrlFetchApp.fetch(&#x27;https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&amp;ocrLanguage=ja&amp;fields=id&#x27;, {
+      method: &#x27;post&#x27;, contentType: &#x27;multipart/related; boundary=&#x27; + boundary, payload: payload, headers: headers, muteHttpExceptions: true });
+    if (up.getResponseCode() &gt;= 300) return { ok: false, error: &#x27;文字認識に失敗しました(&#x27; + up.getResponseCode() + &#x27;)&#x27; };
+    id = JSON.parse(up.getContentText()).id;
+    const ex = UrlFetchApp.fetch(&#x27;https://www.googleapis.com/drive/v3/files/&#x27; + id + &#x27;/export?mimeType=text%2Fplain&#x27;, { headers: headers, muteHttpExceptions: true });
+    const text = ex.getContentText(&#x27;UTF-8&#x27;).replace(/^\uFEFF/, &#x27;&#x27;).replace(/^_+\s*/, &#x27;&#x27;);
+    return { ok: true, text: text };
+  } catch (err) {
+    return { ok: false, error: &#x27;文字認識を使う許可がありません。スクリプトで setupPermission を実行して許可してください&#x27; };
+  } finally {
+    if (id) UrlFetchApp.fetch(&#x27;https://www.googleapis.com/drive/v3/files/&#x27; + id, { method: &#x27;delete&#x27;, headers: headers, muteHttpExceptions: true });
+  }
+}
+
+/* 初回だけ実行:文字認識に必要な許可を出す */
+function setupPermission() {
+  DriveApp.getRootFolder();
+  UrlFetchApp.fetch(&#x27;https://www.googleapis.com/drive/v3/about?fields=user&#x27;, { headers: { Authorization: &#x27;Bearer &#x27; + ScriptApp.getOAuthToken() } });
+  Logger.log(&#x27;許可できました&#x27;);
+}
+
 /* ロット番号で1件探す */
 function lookup_(lot) {
   const sh = sheet_();
@@ -396,6 +434,7 @@ function sheet_() {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty(&#x27;setup&#x27;) !== SETUP_VERSION || sh.getRange(1, 1).getValue() !== HEAD[0]) {
     setup_(ss, sh);
+    migrate_(sh);
     props.setProperty(&#x27;setup&#x27;, SETUP_VERSION);
   }
   return sh;
@@ -448,6 +487,30 @@ function formulas_(sh, r, count, keep) {
   }
   rv.setValues(v);
   rw.setFormulas(w);
+}
+
+/* データが入っている最後の行(A列の登録日時で判定。計算式だけの行は数えない) */
+function lastRow_(sh, upTo) {
+  const n = Math.min(upTo || sh.getLastRow(), sh.getMaxRows());
+  if (n &lt; 2) return 1;
+  const v = sh.getRange(1, 1, n, 1).getValues();
+  for (let i = n - 1; i &gt;= 1; i--) if (v[i][0] !== &#x27;&#x27;) return i + 1;
+  return 1;
+}
+
+/* 前の版で1001行目以降に入ってしまった行を、データの続きに移す */
+function migrate_(sh) {
+  const n = sh.getLastRow();
+  if (n &lt;= ROWS) return;
+  const extra = lastRow_(sh) - ROWS;
+  if (extra &lt;= 0) return;
+  const t = lastRow_(sh, ROWS) + 1;
+  sh.getRange(ROWS + 1, 1, extra, COL.date).moveTo(sh.getRange(t, 1));
+  formulas_(sh, t, extra, true);
+  for (let i = 0; i &lt; extra; i++) {
+    if (!sh.getRange(t + i, COL.status).getValue()) sh.getRange(t + i, COL.status).setValue(&#x27;在庫&#x27;);
+    if (sh.getRange(t + i, COL.photo).getValue() !== &#x27;&#x27;) sh.setRowHeight(t + i, 90);
+  }
 }
 
 function findRow_(sh, col, key) {
@@ -552,7 +615,7 @@ function json_(o) {
     <div class="toast" id="toast" role="status">バーコードを枠に合わせてください</div>
     <div id="bbox"><div class="slist" id="slist"></div>
       <button id="sdone" type="button">スキャン終了して判定へ</button></div>
-    <div id="tbox" hidden><div class="tc" id="tcands"></div>
+    <div id="tbox" hidden><button id="sgoogle" type="button" class="shutter" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>この画面を読み取る</button><div class="tc" id="tcands"></div>
       <div class="srow"><input id="skw" autocomplete="off" placeholder="候補をタップ(組み合わせ可)" aria-label="検索する言葉"><button id="sgo" type="button">検索</button></div>
       <button id="sclaude" type="button" class="sub2" hidden>Claudeで詳しく読む</button></div>
   </div>
@@ -805,7 +868,9 @@ function setMode(m){smode=m;document.querySelectorAll('.stabs button').forEach(b
   document.querySelector('.stabs').hidden=m==='lot';$('sclaude').hidden=!(m==='text'&&samp);
   if(m==='bar'){$('toast').textContent='バーコードを枠に合わせてください'}
   else if(m==='lot'){$('toast').textContent='ロット番号(バーコード・QR・文字)を枠に合わせてください';lotTextTick()}
-  else{$('toast').textContent='型番やラベルの文字を枠に入れてください';$('skw').value=$('kw').value;textTick()}}
+  else{$('skw').value=$('kw').value;$('sgoogle').hidden=!canGoogle();
+    if(canGoogle())$('toast').textContent='文字を枠に入れて「この画面を読み取る」を押してください';
+    else{$('toast').textContent='型番やラベルの文字を枠に入れてください';textTick()}}}
 document.querySelector('.stabs').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==smode)setMode(b.dataset.m)});
 async function openScanner(mode){
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
@@ -830,6 +895,15 @@ async function textTick(){if(!scanning||smode!=='text'||tBusy)return;tBusy=true;
       $('toast').textContent=list.length?'候補をタップして検索欄へ':'型番やラベルの文字を枠に入れてください'}}}
   catch{$('toast').textContent='文字の読み取りを準備できませんでした。通信状態を確認してください。'}
   finally{tBusy=false;$('frame').classList.remove('busy');if(scanning&&smode==='text')setTimeout(textTick,500)}}
+const canGoogle=()=>!!gasUrl()&&!inFrame;
+async function ocrGoogle(dataURL){const res=await fetch(gasUrl(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'ocr',image:dataURL})});
+  const j=await res.json();if(!j.ok)throw new Error(j.error||'読み取りに失敗しました');return textToCands(j.text)}
+$('sgoogle').addEventListener('click',async()=>{const c=frameCanvas(1600);if(!c)return;const b=$('sgoogle');b.disabled=true;$('toast').textContent='Googleで読み取り中…(数秒かかります)';
+  try{ocrPhoto=frameCanvas(640).toDataURL('image/jpeg',.72)}catch{}
+  try{const list=await ocrGoogle(c.toDataURL('image/jpeg',.85));tSeen=new Map();list.forEach((t,i)=>tSeen.set(t,100-i));renderTC();
+    $('toast').textContent=list.length?'候補をタップして検索欄へ(複数タップで組み合わせ可)':'文字を読み取れませんでした。文字に寄って、明るい場所でもう一度'}
+  catch(err){$('toast').textContent=(err&&err.message&&!/fetch|JSON|Unexpected/.test(err.message))?err.message:'読み取れませんでした。スクリプトを新しい版に更新したか確認してください'}
+  finally{b.disabled=false}});
 function renderTC(){const L=$('tcands');L.innerHTML='';
   [...tSeen.entries()].sort((a,b)=>b[1]-a[1]).slice(0,14).forEach(([t])=>{const b=document.createElement('button');b.type='button';b.textContent=t;
     b.addEventListener('click',()=>{const v=$('skw').value.trim();$('skw').value=v&&!v.includes(t)?v+' '+t:t;$('skw').dispatchEvent(new Event('input',{bubbles:true}))});L.appendChild(b)})}
@@ -903,7 +977,7 @@ function ensureTess(log){tLog=log;if(tWorker)return Promise.resolve(tWorker);
 async function ocrLocal(blob){
   await ensureTess(m=>{if(m.status==='recognizing text')$('msg').textContent='文字を読み取り中… '+Math.round(m.progress*100)+'%';else if(/load/.test(m.status))$('msg').textContent='初回の準備中…(読み取りデータを取得しています)'});
   const {data}=await tWorker.recognize(blob);return textToCands(data.text)}
-function textToCands(text){const T=String(text||'');
+function textToCands(text){const T=String(text||'').replace(/\r/g,'').replace(/[　\t]+/g,' ').replace(/[０-９Ａ-Ｚａ-ｚ－]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
   const lines=T.split('\n').map(l=>l.replace(/([^\x00-\x7F])\s+(?=[^\x00-\x7F])/g,'$1').trim()).filter(l=>/[A-Za-z0-9\u3040-\u30ff\u4e00-\u9fff]{2}/.test(l));
   const models=(T.match(/\b(?=[A-Za-z0-9\-\/]*\d)(?=[A-Za-z0-9\-\/]*[A-Za-z])[A-Za-z0-9][A-Za-z0-9\-\/]{3,}\b/g)||[]);
   return uniq([...models,...lines]).slice(0,12)}
@@ -916,6 +990,8 @@ $('ocrFile').addEventListener('change',async e=>{const f=e.target.files&&e.targe
   try{shrink(f).then(d=>ocrPhoto=d).catch(()=>{});
     const blob=await toBlob(f,1400);let list=null,how='';
     if(samp){try{list=await ocrClaude(blob);how='Claudeが読み取った候補'}catch(err){if(err&&err.code==='not_granted')samp=null;if(err&&err.code==='rate_limited'){$('msg').textContent='少し時間をおいてもう一度お試しください。';return}}}
+    if(!list&&canGoogle()){try{const d=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob)});
+      list=await ocrGoogle(d);how='Googleで読み取った候補'}catch(err){list=null;if(err&&err.message&&!/fetch|JSON|Unexpected/.test(err.message))$('msg').textContent=err.message}}
     if(!list){list=await ocrLocal(blob);how='読み取った文字'}
     if(list&&list.length){showCands(list,how);$('msg').textContent='候補から選んで「検索」を押してください。'}
     else $('msg').textContent='文字を読み取れませんでした。ラベルや型番に寄って、明るい場所で撮り直してください。'}
