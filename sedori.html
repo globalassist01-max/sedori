@@ -38,6 +38,35 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Got
 #candList{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #candList button{min-height:40px;padding:4px 12px;border-radius:999px;border:0;background:#fff;color:#1b1b1f;font-weight:700;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #candList button.top{background:#1b1b1f;color:#fff}
+.salebtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;min-height:48px;border-radius:12px;border:1.5px solid rgba(255,255,255,.75);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:900;font-size:16px;cursor:pointer}
+.salebtn svg{width:22px;height:22px}
+.sale{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.shd{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;background:var(--red);color:#fff;padding:10px max(4vw,12px)}
+.shd b{font-size:19px;font-weight:900}
+.shd button{background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.7);color:#fff}
+.sbody{max-width:560px;margin:0 auto;padding:14px max(4vw,12px) 40px}
+.sbody section{display:grid;gap:12px}
+.sbig{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-size:18px;font-weight:900}
+.sbig svg{width:28px;height:28px}
+.srow2{display:flex;gap:8px}.srow2 .cw,.srow2>input{flex:1}.srow2 button{flex:none;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.scard select{width:100%}
+.shd2{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.shd2 b{font-size:16px}.shd2 span{font-size:13px;color:var(--mute)}
+.slist2{list-style:none;margin:8px 0 0;padding:0;max-height:46vh;overflow:auto}
+.slist2 button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 4px;min-height:52px}
+.slist2 .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slist2 .d{font-size:12px;color:var(--mute);font-weight:500}
+.slist2 .t{grid-row:span 2;align-self:center;font-size:12px;padding:3px 8px;border-radius:999px;background:var(--bg);color:var(--mute);white-space:nowrap}
+.slist2 .t.on{background:light-dark(#e6efff,#1d2c4a);color:var(--go)}
+.smsg{margin:0;font-size:14px;color:var(--mute);min-height:20px}
+.sitem{display:flex;gap:12px;align-items:center}.sitem small{display:block;font-size:13px;color:var(--mute)}.sitem b{display:block;font-size:17px;font-weight:900;overflow-wrap:anywhere}
+.sitem .ph{width:72px;height:72px}
+.stag{margin-top:18px;--v:var(--go)}
+.sdiff{display:inline-block;margin-top:6px;font-size:14px;font-weight:900;border-radius:999px;padding:4px 12px;background:var(--bg)}
+.sgo{min-height:56px;border-radius:12px;border:0;background:var(--red);color:#fff;font-size:18px;font-weight:900}
+.sgo:disabled{opacity:.5}
+.sgo2{min-height:48px;border-radius:12px}
+.sdone{text-align:center;display:grid;justify-items:center;gap:8px;padding-top:16px}.sdone p{margin:0;color:var(--mute)}
+.sdone .ok{width:84px;height:84px;border-radius:50%;background:var(--go);display:grid;place-items:center}.sdone .ok svg{width:44px;height:44px}
 .photoalt{display:block;margin:8px 0 0 auto;min-height:36px;padding:4px 2px;background:none;border:0;color:#fff;text-decoration:underline;font-size:14px;font-weight:700}
 .lens{margin-top:10px;background:#fff;color:#1b1b1f;border-radius:14px;padding:12px 14px}
 .lens ol{margin:0 0 10px;padding-left:1.3em;font-size:15px}.lens li{margin:4px 0}.lens small{color:#6b6860}
@@ -178,6 +207,7 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
   <form id="kwForm" class="kw" role="search"><input id="kw" type="search" autocomplete="off" enterkeyhint="search" placeholder="商品名・型番で検索" aria-label="商品名・型番で検索"><label class="ocr" for="ocrFile" aria-label="画像から商品名・型番を読み取る"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V7a2 2 0 0 1 2-2h4M21 5h4a2 2 0 0 1 2 2v4M27 21v4a2 2 0 0 1-2 2h-4M11 27H7a2 2 0 0 1-2-2v-4M11 11h10M16 11v10M13 21h6"/></svg><span>文字</span></label><button type="submit">検索</button></form>
   <input id="ocrFile" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
   <div class="cands" id="cands" hidden><small id="candHead">タップすると検索欄に入ります</small><div id="candList"></div></div>
+  <button class="salebtn" id="saleOpen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg>売れた商品を登録(売却登録)</button>
   <input id="file" type="file" accept="image/*" capture="environment">
   <button class="photoalt" id="photoAlt" type="button">写真でバーコードを読み取る</button>
   <div class="lens" id="lens" hidden>
@@ -242,51 +272,67 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
       </ol>
       <p class="hint">初回の設定はPCのほうが楽です。URLを知っている人は誰でも書き込めるので、他人に教えないでください。</p>
       <div class="acts" style="margin:8px 0"><button id="gasCopy" type="button">スクリプトをコピー</button></div>
-      <pre id="gasCode">// フリマ利益判定 → Googleスプレッドシート登録用スクリプト(写真対応版)
+      <pre id="gasCode">// フリマ利益判定 → Googleスプレッドシート登録用スクリプト(写真・ロット番号・売却登録対応版)
 // スプレッドシートの「拡張機能 &gt; Apps Script」に貼り付けて、ウェブアプリとしてデプロイしてください。
 // 写真はGoogleドライブの「フリマ利益判定_写真」フォルダにも保存されます(非公開のまま)。
 const SHEET_NAME = &#x27;仕入れ判定&#x27;;
+const SETTING_NAME = &#x27;設定&#x27;;
 const FOLDER_NAME = &#x27;フリマ利益判定_写真&#x27;;
+const SETUP_VERSION = &#x27;3&#x27;;
 const HEAD = [&#x27;登録日時&#x27;, &#x27;ロット番号&#x27;, &#x27;ID&#x27;, &#x27;JAN&#x27;, &#x27;商品名&#x27;, &#x27;仕入れ値&#x27;, &#x27;メルカリ相場&#x27;, &#x27;ラクマ相場&#x27;,
   &#x27;Yahoo!フリマ相場&#x27;, &#x27;ヤフオク相場&#x27;, &#x27;最適販路&#x27;, &#x27;見込み利益&#x27;, &#x27;判定&#x27;, &#x27;仕入れ上限&#x27;, &#x27;写真&#x27;, &#x27;写真リンク&#x27;];
-const PHOTO_COL = 15;  // 写真の列(O列)
-const ID_COL = 3;      // 商品IDの列(C列)
+const SALE_HEAD = [&#x27;状態&#x27;, &#x27;販売先&#x27;, &#x27;実売価格&#x27;, &#x27;手数料率&#x27;, &#x27;配送方法&#x27;, &#x27;送料・梱包&#x27;, &#x27;実利益&#x27;, &#x27;売却日&#x27;];
+const COL = { lot: 2, id: 3, jan: 4, name: 5, cost: 6, best: 11, expect: 12, photo: 15, link: 16,
+  status: 17, site: 18, price: 19, rate: 20, ship: 21, shipCost: 22, profit: 23, date: 24 };
+const STATUS = [&#x27;在庫&#x27;, &#x27;出品中&#x27;, &#x27;売却済&#x27;, &#x27;取り下げ&#x27;];
+const SITES = [&#x27;メルカリ&#x27;, &#x27;ラクマ&#x27;, &#x27;Yahoo!フリマ&#x27;, &#x27;ヤフオク&#x27;, &#x27;その他&#x27;];
+const RATES = [&#x27;10%&#x27;, &#x27;9%&#x27;, &#x27;8%&#x27;, &#x27;7%&#x27;, &#x27;6%&#x27;, &#x27;5%&#x27;, &#x27;4.5%&#x27;, &#x27;0%&#x27;];
+const SHIPS = [[&#x27;ネコポス&#x27;, 210], [&#x27;宅急便コンパクト(箱込)&#x27;, 520], [&#x27;宅急便60&#x27;, 750], [&#x27;宅急便80&#x27;, 850],
+  [&#x27;宅急便100&#x27;, 1050], [&#x27;宅急便120&#x27;, 1200], [&#x27;宅急便140&#x27;, 1450], [&#x27;宅急便160&#x27;, 1700], [&#x27;その他&#x27;, 0]];
+const ROWS = 1000;
 
-function doGet(e) { return save_(e.parameter || {}); }
-function doPost(e) { return save_(JSON.parse(e.postData.contents || &#x27;{}&#x27;)); }
+function doGet(e) {
+  const p = (e &amp;&amp; e.parameter) || {};
+  if (p.action === &#x27;lookup&#x27;) return json_(lookup_(p.lot));
+  if (p.action === &#x27;stock&#x27;) return json_(stock_());
+  return save_(p);
+}
+function doPost(e) {
+  const p = JSON.parse((e.postData &amp;&amp; e.postData.contents) || &#x27;{}&#x27;);
+  if (p.action === &#x27;sale&#x27;) return json_(sale_(p));
+  return save_(p);
+}
 
+/* 仕入れ判定の登録(アプリの「登録して次の商品へ」) */
 function save_(p) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
-    sh.setFrozenRows(1);
+    const sh = sheet_();
     const n = v =&gt; (v === undefined || v === &#x27;&#x27; ? &#x27;&#x27; : Number(v));
     const row = [new Date(), p.lot || &#x27;&#x27;, p.id || &#x27;&#x27;, p.jan ? &quot;&#x27;&quot; + p.jan : &#x27;&#x27;, p.name || &#x27;&#x27;, n(p.cost),
       n(p.merc), n(p.rakuma), n(p.yfrima), n(p.yauc), p.best || &#x27;&#x27;, n(p.profit), p.v || &#x27;&#x27;, n(p.cap)];
-    const last = sh.getLastRow();
-    const ids = last &gt; 1 ? sh.getRange(2, ID_COL, last - 1, 1).getValues().map(r =&gt; String(r[0])) : [];
-    let r = p.id ? ids.indexOf(String(p.id)) + 2 : 0;
-    if (r &lt; 2) r = sh.getLastRow() + 1;                       // 新しい商品は最終行の次へ
+    let r = findRow_(sh, COL.id, p.id);
+    const isNew = r &lt; 2;
+    if (isNew) r = sh.getLastRow() + 1;
     sh.getRange(r, 1, 1, row.length).setValues([row]);         // 同じ商品は上書き
+    if (isNew || !sh.getRange(r, COL.status).getValue()) sh.getRange(r, COL.status).setValue(&#x27;在庫&#x27;);
+    formulas_(sh, r, 1, true);
 
     if (p.photo &amp;&amp; /^data:image\/(jpeg|png|webp);base64,/.test(p.photo)) {
       const comma = p.photo.indexOf(&#x27;,&#x27;);
       const type = p.photo.slice(5, p.photo.indexOf(&#x27;;&#x27;));
       const blob = Utilities.newBlob(Utilities.base64Decode(p.photo.slice(comma + 1)), type,
-        (p.jan || p.name || p.id) + &#x27;_&#x27; + Date.now() + &#x27;.jpg&#x27;);
+        (p.lot || p.jan || p.name || p.id) + &#x27;_&#x27; + Date.now() + &#x27;.jpg&#x27;);
       const file = folder_().createFile(blob);
-      sh.getRange(r, PHOTO_COL + 1).setValue(file.getUrl());
+      sh.getRange(r, COL.link).setValue(file.getUrl());
       try {
         const img = SpreadsheetApp.newCellImage().setSourceUrl(p.photo)
           .setAltTextTitle(p.name || p.jan || &#x27;&#x27;).build();
-        sh.getRange(r, PHOTO_COL).setValue(img);               // セル内に写真を表示
-        sh.setColumnWidth(PHOTO_COL, 110);
+        sh.getRange(r, COL.photo).setValue(img);               // セル内に写真を表示
         sh.setRowHeight(r, 90);
       } catch (err) {
-        sh.getRange(r, PHOTO_COL).setValue(&#x27;(リンク参照)&#x27;);
+        sh.getRange(r, COL.photo).setValue(&#x27;(リンク参照)&#x27;);
       }
     }
   } finally {
@@ -297,9 +343,129 @@ function save_(p) {
     &#x27;&lt;p style=&quot;font:20px sans-serif;padding:24px&quot;&gt;スプレッドシートに登録しました。&lt;br&gt;このタブを閉じてアプリに戻ってください。&lt;/p&gt;&#x27;);
 }
 
+/* 売却登録 */
+function sale_(p) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = sheet_();
+    const r = findRow_(sh, COL.lot, p.lot);
+    if (r &lt; 2) return { ok: false, error: &#x27;ロット番号 &#x27; + (p.lot || &#x27;&#x27;) + &#x27; がシートに見つかりません&#x27; };
+    sh.getRange(r, COL.status, 1, 5).setValues([[&#x27;売却済&#x27;, p.site || &#x27;&#x27;, Number(p.price) || &#x27;&#x27;,
+      p.rate || &#x27;&#x27;, p.ship || &#x27;&#x27;]]);
+    formulas_(sh, r);
+    if (p.shipCost !== undefined &amp;&amp; p.shipCost !== &#x27;&#x27;) sh.getRange(r, COL.shipCost).setValue(Number(p.shipCost));
+    sh.getRange(r, COL.date).setValue(p.date ? new Date(p.date + &#x27;T00:00:00&#x27;) : new Date());
+    SpreadsheetApp.flush();
+    return { ok: true, row: r, profit: sh.getRange(r, COL.profit).getValue() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ロット番号で1件探す */
+function lookup_(lot) {
+  const sh = sheet_();
+  const r = findRow_(sh, COL.lot, lot);
+  if (r &lt; 2) return { ok: false, error: &#x27;ロット番号 &#x27; + (lot || &#x27;&#x27;) + &#x27; がシートに見つかりません&#x27; };
+  return { ok: true, item: item_(sh.getRange(r, 1, 1, COL.date).getValues()[0]) };
+}
+
+/* 売れていない商品の一覧 */
+function stock_() {
+  const sh = sheet_();
+  const last = sh.getLastRow();
+  if (last &lt; 2) return { ok: true, items: [] };
+  const vals = sh.getRange(2, 1, last - 1, COL.date).getValues();
+  const items = vals.filter(v =&gt; v[COL.lot - 1] &amp;&amp; v[COL.status - 1] !== &#x27;売却済&#x27; &amp;&amp; v[COL.status - 1] !== &#x27;取り下げ&#x27;)
+    .map(item_).reverse().slice(0, 300);
+  return { ok: true, items: items };
+}
+
+function item_(v) {
+  const d = v[0] instanceof Date ? v[0] : null;
+  return { lot: String(v[COL.lot - 1]), jan: String(v[COL.jan - 1] || &#x27;&#x27;), name: String(v[COL.name - 1] || &#x27;&#x27;),
+    cost: Number(v[COL.cost - 1]) || 0, best: String(v[COL.best - 1] || &#x27;&#x27;), expect: v[COL.expect - 1] === &#x27;&#x27; ? null : Number(v[COL.expect - 1]),
+    status: String(v[COL.status - 1] || &#x27;&#x27;), registered: d ? d.toISOString() : &#x27;&#x27; };
+}
+
+/* 準備:見出し・プルダウン・設定シート・計算式・写真リンク列の非表示 */
+function sheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty(&#x27;setup&#x27;) !== SETUP_VERSION || sh.getRange(1, 1).getValue() !== HEAD[0]) {
+    setup_(ss, sh);
+    props.setProperty(&#x27;setup&#x27;, SETUP_VERSION);
+  }
+  return sh;
+}
+
+function setup_(ss, sh) {
+  sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
+  sh.getRange(1, COL.status, 1, SALE_HEAD.length).setValues([SALE_HEAD]);
+  sh.getRange(1, 1, 1, COL.date).setFontWeight(&#x27;bold&#x27;);
+  sh.setFrozenRows(1);
+  sh.setColumnWidth(COL.photo, 110);
+  sh.hideColumns(COL.link);                                     // 写真リンク列は非表示
+
+  const st = ss.getSheetByName(SETTING_NAME) || ss.insertSheet(SETTING_NAME);
+  if (st.getRange(&#x27;A1&#x27;).getValue() !== &#x27;配送方法&#x27;) {
+    st.getRange(1, 1, 1, 2).setValues([[&#x27;配送方法&#x27;, &#x27;送料&#x27;]]);
+    st.getRange(2, 1, SHIPS.length, 2).setValues(SHIPS);
+    st.getRange(&#x27;D1:E1&#x27;).setValues([[&#x27;梱包材など&#x27;, 50]]);
+    st.getRange(&#x27;A1:E1&#x27;).setFontWeight(&#x27;bold&#x27;);
+    st.getRange(&#x27;D3&#x27;).setValue(&#x27;※送料と梱包材の金額はここで変えられます。配送方法を増やす時は、A・B列の下に追加してください。&#x27;);
+  }
+
+  const n = ROWS - 1;
+  const list = (vals, help) =&gt; SpreadsheetApp.newDataValidation().requireValueInList(vals, true)
+    .setAllowInvalid(true).setHelpText(help).build();
+  sh.getRange(2, COL.status, n, 1).setDataValidation(list(STATUS, &#x27;状態を選んでください&#x27;));
+  sh.getRange(2, COL.site, n, 1).setDataValidation(list(SITES, &#x27;販売先を選んでください&#x27;));
+  sh.getRange(2, COL.rate, n, 1).setDataValidation(list(RATES, &#x27;手数料率を選んでください&#x27;));
+  sh.getRange(2, COL.ship, n, 1).setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInRange(st.getRange(&#x27;A2:A50&#x27;), true).setAllowInvalid(true).setHelpText(&#x27;配送方法を選んでください&#x27;).build());
+  sh.getRange(2, COL.price, n, 1).setNumberFormat(&#x27;#,##0&#x27;);
+  sh.getRange(2, COL.shipCost, n, 2).setNumberFormat(&#x27;#,##0&#x27;);
+  sh.getRange(2, COL.date, n, 1).setNumberFormat(&#x27;yyyy/mm/dd&#x27;);
+  for (let r = 2; r &lt;= ROWS; r += 200) formulas_(sh, r, Math.min(200, ROWS - r + 1), true);
+}
+
+/* 送料・梱包と実利益の計算式(手入力された値は消さない) */
+function formulas_(sh, r, count, keep) {
+  count = count || 1;
+  const v = [], w = [];
+  for (let i = 0; i &lt; count; i++) {
+    const k = r + i;
+    v.push([&#x27;=IF(U&#x27; + k + &#x27;=&quot;&quot;,&quot;&quot;,IFERROR(VLOOKUP(U&#x27; + k + &#x27;,\&#x27;&#x27; + SETTING_NAME + &#x27;\&#x27;!$A:$B,2,FALSE),0)+\&#x27;&#x27; + SETTING_NAME + &#x27;\&#x27;!$E$1)&#x27;]);
+    w.push([&#x27;=IF(S&#x27; + k + &#x27;=&quot;&quot;,&quot;&quot;,S&#x27; + k + &#x27;-ROUNDDOWN(S&#x27; + k + &#x27;*IFERROR(VALUE(T&#x27; + k + &#x27;&amp;&quot;&quot;),0))-N(V&#x27; + k + &#x27;)-N(F&#x27; + k + &#x27;))&#x27;]);
+  }
+  const rv = sh.getRange(r, COL.shipCost, count, 1), rw = sh.getRange(r, COL.profit, count, 1);
+  if (keep) {
+    const cur = rv.getFormulas(), curVal = rv.getValues();
+    for (let i = 0; i &lt; count; i++) if (!cur[i][0] &amp;&amp; curVal[i][0] !== &#x27;&#x27;) v[i][0] = curVal[i][0];
+  }
+  rv.setValues(v);
+  rw.setFormulas(w);
+}
+
+function findRow_(sh, col, key) {
+  if (!key) return 0;
+  const last = sh.getLastRow();
+  if (last &lt; 2) return 0;
+  const vals = sh.getRange(2, col, last - 1, 1).getValues().map(x =&gt; String(x[0]));
+  const i = vals.indexOf(String(key));
+  return i &lt; 0 ? 0 : i + 2;
+}
+
 function folder_() {
   const it = DriveApp.getFoldersByName(FOLDER_NAME);
   return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 </pre>
     </details>
@@ -328,6 +494,53 @@ function folder_() {
   </section>
  </aside>
 </main>
+
+<div class="sale" id="sale" hidden>
+  <div class="shd"><button type="button" id="saleBack">戻る</button><b>売却登録</b></div>
+  <div class="sbody">
+    <section id="sFind">
+      <button type="button" class="sbig" id="sScan"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10V5h5M23 5h5v5M28 22v5h-5M9 27H4v-5M10 11v10M14 11v10M17 11v10M21 11v10"></path></svg>ロット番号をスキャン</button>
+      <form id="sLotForm" class="srow2"><input id="sLot" autocomplete="off" autocapitalize="characters" placeholder="ロット番号 例:261202-K7Q3M" aria-label="ロット番号"><button type="submit">検索</button></form>
+      <div class="scard">
+        <div class="shd2"><b>在庫から選ぶ</b><span id="sCount"></span></div>
+        <input id="sFilter" type="search" autocomplete="off" placeholder="商品名・ロット番号で絞り込み" aria-label="在庫を絞り込み">
+        <ul class="slist2" id="sStock"></ul>
+      </div>
+      <p class="smsg" id="sMsg" role="status"></p>
+    </section>
+    <section id="sForm" hidden>
+      <div class="scard sitem"><div class="ph" id="sPh"><span>写真なし</span></div>
+        <div style="min-width:0"><small id="sMeta"></small><b id="sName"></b><small id="sInfo"></small></div></div>
+      <div class="scard">
+        <label for="sSite">販売先</label><select id="sSite"></select>
+        <div class="row">
+          <div><label for="sPrice">実際に売れた価格</label><div class="yen"><input id="sPrice" inputmode="numeric" placeholder="0"></div></div>
+          <div><label for="sDate">売却日</label><input id="sDate" type="date"></div>
+          <div><label for="sRate">手数料</label><select id="sRate"></select></div>
+          <div><label for="sShip">配送方法</label><select id="sShip"></select></div>
+        </div>
+        <div id="sShipCustomWrap" hidden><label for="sShipCustom">送料(手入力)</label><div class="yen"><input id="sShipCustom" inputmode="numeric" placeholder="0"></div></div>
+        <p class="hint" id="sPackNote"></p>
+      </div>
+      <div class="tag stag" id="sTag">
+        <div class="sub">実際の利益</div>
+        <div class="big" id="sProfit">¥0</div>
+        <div class="sdiff" id="sDiff"></div>
+        <table><tbody id="sBd"></tbody></table>
+      </div>
+      <button type="button" class="sgo" id="sSubmit">売却を登録する</button>
+      <p class="smsg" id="sMsg2" role="status"></p>
+    </section>
+    <section id="sDone" hidden>
+      <div class="sdone"><div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
+        <h2 style="justify-content:center">売却を登録しました</h2><p id="sDoneName"></p></div>
+      <div class="scard"><table><tbody id="sDoneBd"></tbody></table></div>
+      <p class="hint" style="text-align:center">スプレッドシートの状態を「売却済」にして、売却の列を書き込みました</p>
+      <button type="button" class="sgo" id="sNext">続けて次の商品を登録</button>
+      <button type="button" class="sgo2" id="sClose">閉じる</button>
+    </section>
+  </div>
+</div>
 
 <div class="scanner" id="scanner" hidden>
   <video id="video" playsinline muted></video>
@@ -457,7 +670,7 @@ function renderList(){
   $('lcount').textContent=L.length?`${L.length}件(未判定 ${todo})`:'';
   $('list').innerHTML=L.length?L.map(i=>{const r=evalItem(i);
     const th=photos.get(i.id);
-    return`<li data-id="${esc(i.id)}" class="${i.id===curId?'cur':''}${th?' hasth':''}">${th?`<img class="th" alt="" src="${th.startsWith('data:image/jpeg')?th:''}">`:''}<span class="n">${esc(i.name||i.jan)}</span><span class="p" style="color:${r.col||'inherit'}">${r.best?esc(yen(r.best.profit)):'—'}</span><span class="d">${esc(i.lot||'')}${i.jan?' ・ '+esc(i.jan):''}${i.cost?' ・ 仕入'+esc(yen(num(i.cost))):''}${i.sent?' ・ 登録済':''}</span><span class="v" style="color:${r.col||'var(--mute)'}">${esc(r.best?r.v+'('+r.best.p.n+')':'未判定')}</span></li>`}).join('')
+    return`<li data-id="${esc(i.id)}" class="${i.id===curId?'cur':''}${th?' hasth':''}">${th?`<img class="th" alt="" src="${th.startsWith('data:image/jpeg')?th:''}">`:''}<span class="n">${esc(i.name||i.jan)}</span><span class="p" style="color:${r.col||'inherit'}">${r.best?esc(yen(r.best.profit)):'—'}</span><span class="d">${esc(i.lot||'')}${i.jan?' ・ '+esc(i.jan):''}${i.cost?' ・ 仕入'+esc(yen(num(i.cost))):''}${i.sent?' ・ 登録済':''}</span><span class="v" style="color:${r.col||'var(--mute)'}">${esc(i.sold?'売却済 '+yen(i.sold.profit):(r.best?r.v+'('+r.best.p.n+')':'未判定'))}</span></li>`}).join('')
     :'<li class="empty" style="display:block;cursor:auto">スキャンした商品がここに並びます。</li>';
 }
 function select(id){curId=id;persist();fill();render()}
@@ -562,8 +775,8 @@ $('copy').addEventListener('click',async()=>{const q=s=>'"'+String(s??'').replac
 let zxp=null,reader=null;
 function loadZX(){if(window.ZXing)return Promise.resolve(window.ZXing);if(zxp)return zxp;
   zxp=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=()=>res(window.ZXing);s.onerror=()=>{zxp=null;rej(new Error('load'))};document.head.appendChild(s)});return zxp}
-function zxReader(Z,hard){const h=new Map();if(hard)h.set(Z.DecodeHintType.TRY_HARDER,true);
-  h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);const r=new Z.MultiFormatReader();r.setHints(h);return r}
+function zxReader(Z,hard,lot){const h=new Map();if(hard)h.set(Z.DecodeHintType.TRY_HARDER,true);
+  h.set(Z.DecodeHintType.POSSIBLE_FORMATS,lot?[Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.QR_CODE,Z.BarcodeFormat.CODE_39]:[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);const r=new Z.MultiFormatReader();r.setHints(h);return r}
 const zxDecode=(Z,r,c)=>{try{return r.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText()}catch{return null}};
 
 /* 写真 */
@@ -588,9 +801,10 @@ const grabC=document.createElement('canvas');
 function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1500;g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch{}}
 let smode='bar',tBusy=false,tSeen=new Map();
 function setMode(m){smode=m;document.querySelectorAll('.stabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m)));
-  $('frame').classList.toggle('text',m==='text');$('bbox').hidden=m!=='bar';$('tbox').hidden=m!=='text';$('scnt').hidden=m!=='bar';
-  $('sclaude').hidden=!(m==='text'&&samp);
+  $('frame').classList.toggle('text',m!=='bar');$('bbox').hidden=m!=='bar';$('tbox').hidden=m!=='text';$('scnt').hidden=m!=='bar';
+  document.querySelector('.stabs').hidden=m==='lot';$('sclaude').hidden=!(m==='text'&&samp);
   if(m==='bar'){$('toast').textContent='バーコードを枠に合わせてください'}
+  else if(m==='lot'){$('toast').textContent='ロット番号(バーコード・QR・文字)を枠に合わせてください';lotTextTick()}
   else{$('toast').textContent='型番やラベルの文字を枠に入れてください';$('skw').value=$('kw').value;textTick()}}
 document.querySelector('.stabs').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==smode)setMode(b.dataset.m)});
 async function openScanner(mode){
@@ -600,9 +814,10 @@ async function openScanner(mode){
   $('scanner').hidden=false;document.body.style.overflow='hidden';
   const v=$('video');v.srcObject=stream;try{await v.play()}catch{}
   const tr=stream.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};$('torch').hidden=!caps.torch;
-  det=null;if('BarcodeDetector' in window){try{const sup=await BarcodeDetector.getSupportedFormats();const f=['ean_13','ean_8','upc_a','upc_e'].filter(x=>sup.includes(x));if(f.length)det=new BarcodeDetector({formats:f})}catch{}}
-  if(!det){try{const Z=await loadZX();reader=zxReader(Z,false)}catch{$('toast').textContent='読み取り部品を読み込めませんでした'}}
-  session=[];renderSession();tSeen=new Map();$('tcands').innerHTML='';scanning=true;setMode(mode==='text'?'text':'bar');tick();
+  const want=mode==='lot'?['code_128','qr_code','code_39']:['ean_13','ean_8','upc_a','upc_e'];
+  det=null;if('BarcodeDetector' in window){try{const sup=await BarcodeDetector.getSupportedFormats();const f=want.filter(x=>sup.includes(x));if(f.length)det=new BarcodeDetector({formats:f})}catch{}}
+  if(!det){try{const Z=await loadZX();reader=zxReader(Z,false,mode==='lot')}catch{$('toast').textContent='読み取り部品を読み込めませんでした'}}
+  session=[];renderSession();tSeen=new Map();$('tcands').innerHTML='';scanning=true;setMode(mode==='text'||mode==='lot'?mode:'bar');tick();
 }
 /* 文字のライブ読み取り(端末内OCR) */
 function frameCanvas(max){const v=$('video');if(v.readyState<2||!v.videoWidth)return null;
@@ -630,7 +845,16 @@ async function grab(){const v=$('video');if(v.readyState<2||!v.videoWidth)return
   if(!reader)return null;const vw=v.videoWidth,vh=v.videoHeight,cw=vw*.84,ch=vh*.42,w=800;
   grabC.width=w;grabC.height=Math.round(w*ch/cw);grabC.getContext('2d',{willReadFrequently:true}).drawImage(v,(vw-cw)/2,(vh-ch)/2,cw,ch,0,0,grabC.width,grabC.height);
   return zxDecode(window.ZXing,reader,grabC)}
-function tick(){if(!scanning)return;setTimeout(async()=>{try{if(smode==='bar'){const c=await grab();if(c)hit(c.trim())}}catch{}tick()},110)}
+function tick(){if(!scanning)return;setTimeout(async()=>{try{if(smode==='bar'){const c=await grab();if(c)hit(c.trim())}else if(smode==='lot'){const c=await grab();if(c){const l=findLot(c);if(l)lotHit(l)}}}catch{}tick()},110)}
+/* ロット番号 */
+function findLot(t){t=String(t||'').replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[‐−–—ー－]/g,'-').toUpperCase();
+  const m=t.match(/([0-9OIL]{6})\s*-\s*([A-Z0-9]{5})/);if(!m)return null;
+  const d=m[1].replace(/O/g,'0').replace(/[IL]/g,'1'),r=m[2].replace(/0/g,'O').replace(/1/g,'I');
+  if(!/^\d{6}$/.test(d))return null;return d+'-'+r}
+async function lotTextTick(){if(!scanning||smode!=='lot'||tBusy)return;tBusy=true;
+  try{await ensureTess(()=>{});const c=frameCanvas(1100);if(c){const {data}=await tWorker.recognize(c);const l=findLot(data.text);if(l&&scanning&&smode==='lot'){lotHit(l);return}}}catch{}
+  finally{tBusy=false;if(scanning&&smode==='lot')setTimeout(lotTextTick,400)}}
+function lotHit(l){if(!scanning)return;beep();try{navigator.vibrate&&navigator.vibrate(60)}catch{}closeScanner();$('sLot').value=l;findSale(l)}
 function hit(code){if(janCheck(code)===false||!/^\d{8,13}$/.test(code))return;
   if(code!==cand){cand=code;candN=1;return}if(++candN<2)return;
   const now=Date.now();if(code===lastCode&&now-lastT<2500)return;lastCode=code;lastT=now;
@@ -703,8 +927,83 @@ let torchOn=false;$('torch').addEventListener('click',async()=>{try{torchOn=!tor
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanning)closeScanner()});
 
 $('shipCustomWrap').hidden=$('ship').value!=='custom';
+/* 売却登録 */
+const SITE_OF={merc:'メルカリ',rakuma:'ラクマ',yfrima:'Yahoo!フリマ',yauc:'ヤフオク'};
+const SITES=['メルカリ','ラクマ','Yahoo!フリマ','ヤフオク','その他'];
+const RATES=['10%','9%','8%','7%','6%','5%','4.5%','0%'];
+let sItem=null,sStockList=[];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function sShow(w){['sFind','sForm','sDone'].forEach(k=>$(k).hidden=k!==w);$('sale').scrollTop=0}
+function localStock(){return items.filter(i=>i.lot&&(i.jan||i.name)&&!i.sold).map(i=>{const r=evalItem(i);return{lot:i.lot,jan:i.jan,name:i.name||i.jan,cost:num(i.cost),expect:r.best?r.best.profit:null,best:r.best?r.best.p.n:'',status:'',registered:new Date(i.t).toISOString()}})}
+async function gasGet(params){const u=gasUrl();if(!u||inFrame)throw new Error('nogas');
+  const res=await fetch(u+'?'+new URLSearchParams(params).toString());return res.json()}
+async function openSale(){$('sale').hidden=false;document.body.style.overflow='hidden';sShow('sFind');$('sScan').hidden=!camOK;
+  $('sMsg').textContent=gasUrl()?(inFrame?'この画面ではスプレッドシートに登録できません。公開したアプリで使ってください。':'在庫を読み込み中…'):'先に「スプレッドシート連携」でURLを設定してください。';
+  sStockList=localStock();renderStock();
+  try{const j=await gasGet({action:'stock'});if(j&&j.ok){sStockList=j.items;renderStock();$('sMsg').textContent=''}}
+  catch{if(gasUrl()&&!inFrame)$('sMsg').textContent='スプレッドシートの在庫を読み込めませんでした。この端末の商品だけを表示しています。'}}
+function closeSale(){$('sale').hidden=true;document.body.style.overflow=''}
+function renderStock(){const q=$('sFilter').value.trim().toLowerCase(),L=sStockList.filter(x=>!q||(x.name+' '+x.lot+' '+x.jan).toLowerCase().includes(q));
+  $('sCount').textContent=sStockList.length+'件';
+  $('sStock').innerHTML=L.length?L.slice(0,200).map((x,i)=>{const days=x.registered?Math.max(0,Math.floor((Date.now()-new Date(x.registered))/864e5)):null;
+    return`<li><button type="button" data-i="${sStockList.indexOf(x)}"><span class="n">${esc(x.name||x.jan||x.lot)}</span><span class="t${x.status==='出品中'?' on':''}">${esc(x.status||'在庫')}</span><span class="d">${esc(x.lot)}${days!==null?' ・ 在庫'+days+'日':''}</span></button></li>`}).join('')
+    :'<li class="empty" style="padding:10px 4px">在庫の商品がありません</li>'}
+$('sStock').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)pickSale(sStockList[+b.dataset.i])});
+$('sFilter').addEventListener('input',renderStock);
+async function findSale(raw){const lot=findLot(raw)||String(raw||'').trim().toUpperCase();if(!lot){$('sMsg').textContent='ロット番号を入れてください';return}
+  $('sale').hidden=false;document.body.style.overflow='hidden';sShow('sFind');$('sMsg').textContent='「'+lot+'」を探しています…';
+  let x=sStockList.find(y=>y.lot===lot)||null;
+  if(!x){try{const j=await gasGet({action:'lookup',lot});if(j&&j.ok)x=j.item;else if(j)$('sMsg').textContent=j.error}catch{}}
+  if(!x){const li=items.find(i=>i.lot===lot);if(li)x=localStock().find(y=>y.lot===lot)||{lot,name:li.name||li.jan,jan:li.jan,cost:num(li.cost),expect:null,best:'',status:''}}
+  if(x)pickSale(x);else if(!/見つかりません/.test($('sMsg').textContent))$('sMsg').textContent='ロット番号「'+lot+'」が見つかりませんでした'}
+$('sLotForm').addEventListener('submit',e=>{e.preventDefault();findSale($('sLot').value)});
+function pickSale(x){sItem=x;sShow('sForm');$('sMsg2').textContent='';$('sSubmit').disabled=false;
+  const li=items.find(i=>i.lot===x.lot),ph=li&&photos.get(li.id);$('sPh').innerHTML=ph?'<img alt="" src="'+(ph.startsWith('data:image/jpeg')?ph:'')+'">':'<span>写真なし</span>';
+  $('sMeta').textContent='ロット '+x.lot+(x.status?' ・ '+x.status:'');$('sName').textContent=x.name||x.jan||'名称なし';
+  $('sInfo').textContent='仕入れ '+yen(x.cost||0)+(x.expect!=null&&x.expect!==''?' ・ 見込み利益 '+yen(x.expect)+(x.best?'('+x.best+')':''):'');
+  const site=x.best==='Yahoo!オークション'?'ヤフオク':(SITES.includes(x.best)?x.best:'メルカリ');$('sSite').value=site;setRate();
+  $('sShip').value=$('ship').value==='custom'?'その他':(SHIP.find(s=>s[0]===$('ship').value)||SHIP[0])[1];
+  $('sDate').value=today();$('sPrice').value='';$('sShipCustom').value='';$('sShipCustomWrap').hidden=$('sShip').value!=='その他';sCalc();setTimeout(()=>$('sPrice').focus(),50)}
+function setRate(){const k=Object.keys(SITE_OF).find(k=>SITE_OF[k]===$('sSite').value);const r=k?num($('fee_'+k).value)+'%':'10%';
+  if(![...$('sRate').options].some(o=>o.value===r))$('sRate').insertAdjacentHTML('afterbegin',`<option value="${esc(r)}">${esc(r)}</option>`);$('sRate').value=r}
+function sVals(){const price=num($('sPrice').value),rate=num($('sRate').value)/100,fee=Math.floor(price*rate),pack=num($('pack').value),
+  custom=$('sShip').value==='その他',ship=custom?num($('sShipCustom').value):((SHIP.find(s=>s[1]===$('sShip').value)||[0,0,0])[2]),cost=num(sItem&&sItem.cost);
+  return{price,rate,fee,ship,pack,custom,cost,profit:price-fee-ship-pack-cost}}
+function sCalc(){if(!sItem)return;const v=sVals();
+  $('sProfit').textContent=yen(v.price?v.profit:0);$('sTag').style.setProperty('--v',!v.price?'var(--line)':v.profit>0?'var(--go)':'var(--no)');
+  const ex=sItem.expect;$('sDiff').hidden=!(v.price&&ex!=null&&ex!=='');if(!$('sDiff').hidden){const d=v.profit-Number(ex);$('sDiff').textContent='見込みより '+(d>=0?'+':'')+yen(d);$('sDiff').style.color=d>=0?'var(--go)':'var(--no)'}
+  $('sBd').innerHTML=[['売れた価格',v.price],['手数料 '+$('sRate').value,-v.fee],['送料',-v.ship],['梱包材など',-v.pack],['仕入れ値',-v.cost]].map(x=>`<tr><td>${esc(x[0])}</td><td>${yen(x[1])}</td></tr>`).join('')
+  $('sPackNote').textContent='梱包材などは設定の '+yen(v.pack)+' を使っています。'}
+$('sSite').innerHTML=SITES.map(x=>`<option>${esc(x)}</option>`).join('');
+$('sRate').innerHTML=RATES.map(x=>`<option>${esc(x)}</option>`).join('');
+$('sShip').innerHTML=SHIP.filter(s=>s[0]!=='custom').map(s=>`<option value="${esc(s[1])}">${esc(s[1])} ¥${s[2].toLocaleString()}</option>`).join('')+'<option value="その他">その他(手入力)</option>';
+$('sSite').addEventListener('change',()=>{setRate();sCalc()});
+['sPrice','sRate','sShip','sShipCustom','sDate'].forEach(k=>$(k).addEventListener('input',()=>{$('sShipCustomWrap').hidden=$('sShip').value!=='その他';sCalc()}));
+$('sSubmit').addEventListener('click',async()=>{const v=sVals();if(!v.price){$('sMsg2').textContent='売れた価格を入れてください';$('sPrice').focus();return}
+  const u=gasUrl();if(!u){$('sMsg2').textContent='先に「スプレッドシート連携」でURLを設定してください。';return}
+  if(inFrame){$('sMsg2').textContent='この画面ではスプレッドシートに登録できません。公開したアプリで使ってください。';return}
+  $('sSubmit').disabled=true;$('sMsg2').textContent='登録中…';
+  const body={action:'sale',lot:sItem.lot,site:$('sSite').value,price:v.price,rate:$('sRate').value,ship:$('sShip').value,date:$('sDate').value||today()};
+  if(v.custom)body.shipCost=v.ship+v.pack;
+  try{const res=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});const j=await res.json();
+    if(!j.ok)throw new Error(j.error||'登録できませんでした');
+    const profit=typeof j.profit==='number'?j.profit:v.profit;
+    const li=items.find(i=>i.lot===sItem.lot);if(li){li.sold={site:body.site,price:v.price,profit,date:body.date};persist();renderList()}
+    sStockList=sStockList.filter(x=>x.lot!==sItem.lot);
+    $('sDoneName').textContent=(sItem.name||'')+' ・ ロット '+sItem.lot;
+    const rows=[['販売先',body.site],['売れた価格',yen(v.price)],['実際の利益',yen(profit)]];
+    if(sItem.expect!=null&&sItem.expect!=='')rows.push(['見込みとの差',(profit-sItem.expect>=0?'+':'')+yen(profit-sItem.expect)]);
+    if(sItem.registered)rows.push(['在庫日数',Math.max(0,Math.floor((Date.now()-new Date(sItem.registered))/864e5))+'日']);
+    $('sDoneBd').innerHTML=rows.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('');sShow('sDone')}
+  catch(err){$('sSubmit').disabled=false;$('sMsg2').textContent=(err&&err.message&&err.message!=='Failed to fetch'&&!/JSON|Unexpected/.test(err.message))?err.message:'登録できませんでした。スクリプトを新しい版に更新・再デプロイしたか確認してください。'}});
+$('saleOpen').addEventListener('click',openSale);
+$('saleBack').addEventListener('click',()=>{if(!$('sForm').hidden){sShow('sFind');renderStock()}else closeSale()});
+$('sClose').addEventListener('click',closeSale);
+$('sNext').addEventListener('click',()=>{sShow('sFind');$('sLot').value='';renderStock()});
+$('sScan').addEventListener('click',()=>openScanner('lot'));
+
 /* すべての入力欄に「×」(一発消去)ボタン */
-document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]),textarea').forEach(el=>{
+document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=date]),textarea').forEach(el=>{
   if(el.closest('.cw'))return;
   if(!el.hasAttribute('placeholder'))el.setAttribute('placeholder',' ');
   const w=document.createElement('span');w.className='cw';
