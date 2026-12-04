@@ -203,7 +203,7 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10V5h5M23 5h5v5M28 22v5h-5M9 27H4v-5M10 11v10M14 11v10M17 11v10M21 11v10"/></svg><span>バーコード<small id="liveSub">連続スキャン</small></span></button>
     <label class="scan" id="photoBtn" for="file" hidden>
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10V5h5M23 5h5v5M28 22v5h-5M9 27H4v-5M10 11v10M14 11v10M17 11v10M21 11v10"/></svg><span>バーコード<small>写真で読み取る</small></span></label>
-    <a class="scan" id="lensBtn" href="https://lens.google.com/?hl=ja" target="_blank" rel="noopener" style="text-decoration:none">
+    <a class="scan" id="lensBtn" href="https://www.google.co.jp/?hl=ja" target="_blank" rel="noopener" style="text-decoration:none">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12V9a4 4 0 0 1 4-4h3M20 5h3a4 4 0 0 1 4 4v3M27 20v3a4 4 0 0 1-4 4h-3M12 27H9a4 4 0 0 1-4-4v-3"/><circle cx="16" cy="16" r="4.5"/></svg><span>Googleレンズ<small>見た目で探す</small></span></a>
   </div>
   <form id="kwForm" class="kw" role="search"><input id="kw" type="search" autocomplete="off" enterkeyhint="search" placeholder="商品名・型番で検索" aria-label="商品名・型番で検索"><label class="ocr" for="ocrFile" aria-label="画像から商品名・型番を読み取る"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V7a2 2 0 0 1 2-2h4M21 5h4a2 2 0 0 1 2 2v4M27 21v4a2 2 0 0 1-2 2h-4M11 27H7a2 2 0 0 1-2-2v-4M11 11h10M16 11v10M13 21h6"/></svg><span>文字</span></label><button type="submit">検索</button></form>
@@ -215,7 +215,7 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
   <div class="lens" id="lens" hidden>
     <p style="margin:0 0 8px;font-size:15px">Googleレンズで見つけた商品名(型番があれば型番)をコピーして、ここに貼り付け</p>
     <form id="lensForm" class="lensrow"><input id="lensName" autocomplete="off" placeholder="例:SONY WH-1000XM4" aria-label="商品名"><button type="submit">この名前で探す</button></form>
-    <p style="margin:8px 0 0"><small>Googleが開かなかった時は <a href="https://lens.google.com/?hl=ja" target="_blank" rel="noopener">もう一度開く</a>。<b>撮影せずにかざすだけで探したい時は、スマホのGoogleアプリの検索窓にあるカメラアイコンから使ってください</b>(こちらはライブで認識します)。</small></p>
+    <p style="margin:8px 0 0"><small>開いたGoogleの検索窓の右にある<b>カメラのアイコン</b>を押すと、レンズで商品を撮影できます。アイコンが無い時は <a href="https://www.google.co.jp/?hl=ja" target="_blank" rel="noopener">もう一度開く</a>。スマホにGoogleアプリがあれば、その検索窓のカメラアイコンからだと、撮影せずにかざすだけで探せます。</small></p>
   </div>
   <div class="msg" id="msg" role="status"></div>
 </header>
@@ -280,7 +280,7 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
 const SHEET_NAME = &#x27;仕入れ判定&#x27;;
 const SETTING_NAME = &#x27;設定&#x27;;
 const FOLDER_NAME = &#x27;フリマ利益判定_写真&#x27;;
-const SETUP_VERSION = &#x27;4&#x27;;
+const SETUP_VERSION = &#x27;5&#x27;;
 const HEAD = [&#x27;登録日時&#x27;, &#x27;ロット番号&#x27;, &#x27;ID&#x27;, &#x27;JAN&#x27;, &#x27;商品名&#x27;, &#x27;仕入れ値&#x27;, &#x27;メルカリ相場&#x27;, &#x27;ラクマ相場&#x27;,
   &#x27;Yahoo!フリマ相場&#x27;, &#x27;ヤフオク相場&#x27;, &#x27;最適販路&#x27;, &#x27;見込み利益&#x27;, &#x27;判定&#x27;, &#x27;仕入れ上限&#x27;, &#x27;写真&#x27;, &#x27;写真リンク&#x27;];
 const SALE_HEAD = [&#x27;状態&#x27;, &#x27;販売先&#x27;, &#x27;実売価格&#x27;, &#x27;手数料率&#x27;, &#x27;配送方法&#x27;, &#x27;送料・梱包&#x27;, &#x27;実利益&#x27;, &#x27;売却日&#x27;];
@@ -291,7 +291,7 @@ const SITES = [&#x27;メルカリ&#x27;, &#x27;ラクマ&#x27;, &#x27;Yahoo!フ�
 const RATES = [&#x27;10%&#x27;, &#x27;9%&#x27;, &#x27;8%&#x27;, &#x27;7%&#x27;, &#x27;6%&#x27;, &#x27;5%&#x27;, &#x27;4.5%&#x27;, &#x27;0%&#x27;];
 const SHIPS = [[&#x27;ネコポス&#x27;, 210], [&#x27;宅急便コンパクト(箱込)&#x27;, 520], [&#x27;宅急便60&#x27;, 750], [&#x27;宅急便80&#x27;, 850],
   [&#x27;宅急便100&#x27;, 1050], [&#x27;宅急便120&#x27;, 1200], [&#x27;宅急便140&#x27;, 1450], [&#x27;宅急便160&#x27;, 1700], [&#x27;その他&#x27;, 0]];
-const ROWS = 1000;
+const SPARE = 200;   // データの下に用意しておく空き行の数
 
 function doGet(e) {
   const p = (e &amp;&amp; e.parameter) || {};
@@ -317,7 +317,7 @@ function save_(p) {
       n(p.merc), n(p.rakuma), n(p.yfrima), n(p.yauc), p.best || &#x27;&#x27;, n(p.profit), p.v || &#x27;&#x27;, n(p.cap)];
     let r = findRow_(sh, COL.id, p.id);
     const isNew = r &lt; 2;
-    if (isNew) r = lastRow_(sh) + 1;                            // データの最終行の次へ
+    if (isNew) { r = lastRow_(sh) + 1; ensureRows_(sh, r); }   // データの最終行の次へ
     sh.getRange(r, 1, 1, row.length).setValues([row]);         // 同じ商品は上書き
     if (isNew || !sh.getRange(r, COL.status).getValue()) sh.getRange(r, COL.status).setValue(&#x27;在庫&#x27;);
     formulas_(sh, r, 1, true);
@@ -434,7 +434,6 @@ function sheet_() {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty(&#x27;setup&#x27;) !== SETUP_VERSION || sh.getRange(1, 1).getValue() !== HEAD[0]) {
     setup_(ss, sh);
-    migrate_(sh);
     props.setProperty(&#x27;setup&#x27;, SETUP_VERSION);
   }
   return sh;
@@ -457,18 +456,50 @@ function setup_(ss, sh) {
     st.getRange(&#x27;D3&#x27;).setValue(&#x27;※送料と梱包材の金額はここで変えられます。配送方法を増やす時は、A・B列の下に追加してください。&#x27;);
   }
 
-  const n = ROWS - 1;
+  compact_(sh);                                                 // 空いた行・空の行を詰める
+  const last = lastRow_(sh), max = sh.getMaxRows();
+  if (max &lt; last + SPARE) sh.insertRowsAfter(max, last + SPARE - max);
+  validate_(sh, 2, sh.getMaxRows() - 1);
+  if (sh.getMaxRows() &gt; last) sh.getRange(last + 1, COL.shipCost, sh.getMaxRows() - last, 2).clearContent();
+  if (last &gt;= 2) formulas_(sh, 2, last - 1, true);
+}
+
+/* プルダウンと表示形式 */
+function validate_(sh, from, n) {
+  if (n &lt; 1) return;
+  const st = sh.getParent().getSheetByName(SETTING_NAME);
   const list = (vals, help) =&gt; SpreadsheetApp.newDataValidation().requireValueInList(vals, true)
     .setAllowInvalid(true).setHelpText(help).build();
-  sh.getRange(2, COL.status, n, 1).setDataValidation(list(STATUS, &#x27;状態を選んでください&#x27;));
-  sh.getRange(2, COL.site, n, 1).setDataValidation(list(SITES, &#x27;販売先を選んでください&#x27;));
-  sh.getRange(2, COL.rate, n, 1).setDataValidation(list(RATES, &#x27;手数料率を選んでください&#x27;));
-  sh.getRange(2, COL.ship, n, 1).setDataValidation(SpreadsheetApp.newDataValidation()
+  sh.getRange(from, COL.status, n, 1).setDataValidation(list(STATUS, &#x27;状態を選んでください&#x27;));
+  sh.getRange(from, COL.site, n, 1).setDataValidation(list(SITES, &#x27;販売先を選んでください&#x27;));
+  sh.getRange(from, COL.rate, n, 1).setDataValidation(list(RATES, &#x27;手数料率を選んでください&#x27;));
+  if (st) sh.getRange(from, COL.ship, n, 1).setDataValidation(SpreadsheetApp.newDataValidation()
     .requireValueInRange(st.getRange(&#x27;A2:A50&#x27;), true).setAllowInvalid(true).setHelpText(&#x27;配送方法を選んでください&#x27;).build());
-  sh.getRange(2, COL.price, n, 1).setNumberFormat(&#x27;#,##0&#x27;);
-  sh.getRange(2, COL.shipCost, n, 2).setNumberFormat(&#x27;#,##0&#x27;);
-  sh.getRange(2, COL.date, n, 1).setNumberFormat(&#x27;yyyy/mm/dd&#x27;);
-  for (let r = 2; r &lt;= ROWS; r += 200) formulas_(sh, r, Math.min(200, ROWS - r + 1), true);
+  sh.getRange(from, COL.price, n, 1).setNumberFormat(&#x27;#,##0&#x27;);
+  sh.getRange(from, COL.shipCost, n, 2).setNumberFormat(&#x27;#,##0&#x27;);
+  sh.getRange(from, COL.date, n, 1).setNumberFormat(&#x27;yyyy/mm/dd&#x27;);
+}
+
+/* 書き込む行が足りなければ空き行を足す */
+function ensureRows_(sh, r) {
+  const max = sh.getMaxRows();
+  if (r &lt;= max) return;
+  sh.insertRowsAfter(max, r - max + SPARE);
+  validate_(sh, max + 1, r - max + SPARE);
+}
+
+/* 商品の入っていない行(ロット番号・ID・JAN・商品名がすべて空)を削除して、データを上に詰める */
+function compact_(sh) {
+  const last = sh.getLastRow();
+  if (last &lt; 2) return;
+  sh.insertRowsAfter(sh.getMaxRows(), 1);                       // 全行削除にならないよう1行足しておく
+  const v = sh.getRange(2, COL.lot, last - 1, 4).getValues();
+  let end = -1;
+  for (let i = v.length - 1; i &gt;= -1; i--) {
+    const empty = i &gt;= 0 &amp;&amp; v[i].every(x =&gt; x === &#x27;&#x27;);
+    if (empty &amp;&amp; end &lt; 0) end = i;
+    if (!empty &amp;&amp; end &gt;= 0) { sh.deleteRows(i + 3, end - i); end = -1; }
+  }
 }
 
 /* 送料・梱包と実利益の計算式(手入力された値は消さない) */
@@ -496,21 +527,6 @@ function lastRow_(sh, upTo) {
   const v = sh.getRange(1, 1, n, 1).getValues();
   for (let i = n - 1; i &gt;= 1; i--) if (v[i][0] !== &#x27;&#x27;) return i + 1;
   return 1;
-}
-
-/* 前の版で1001行目以降に入ってしまった行を、データの続きに移す */
-function migrate_(sh) {
-  const n = sh.getLastRow();
-  if (n &lt;= ROWS) return;
-  const extra = lastRow_(sh) - ROWS;
-  if (extra &lt;= 0) return;
-  const t = lastRow_(sh, ROWS) + 1;
-  sh.getRange(ROWS + 1, 1, extra, COL.date).moveTo(sh.getRange(t, 1));
-  formulas_(sh, t, extra, true);
-  for (let i = 0; i &lt; extra; i++) {
-    if (!sh.getRange(t + i, COL.status).getValue()) sh.getRange(t + i, COL.status).setValue(&#x27;在庫&#x27;);
-    if (sh.getRange(t + i, COL.photo).getValue() !== &#x27;&#x27;) sh.setRowHeight(t + i, 90);
-  }
 }
 
 function findRow_(sh, col, key) {
