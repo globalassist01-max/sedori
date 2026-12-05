@@ -697,7 +697,7 @@ function json_(o) {
     <div class="toast" id="toast" role="status">バーコードを枠に合わせてください</div>
     <div id="bbox"><button id="sshot" type="button" class="shutter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>高精度で読み取る(無音)</button><div class="slist" id="slist"></div>
       <button id="sdone" type="button">スキャン終了して判定へ</button></div>
-    <div id="tbox" hidden><button id="sgoogle" type="button" class="shutter" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>この画面を読み取る</button><div class="tc" id="tcands"></div>
+    <div id="tbox" hidden><button id="sgoogle" type="button" class="shutter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>この画面を読み取る(無音)</button><div class="tc" id="tcands"></div>
       <div class="srow"><input id="skw" autocomplete="off" placeholder="候補をタップ(組み合わせ可)" aria-label="検索する言葉"><button id="sgo" type="button">検索</button></div>
       <button id="sclaude" type="button" class="sub2" hidden>Claudeで詳しく読む</button></div>
   </div>
@@ -990,9 +990,8 @@ function setMode(m){smode=m;document.querySelectorAll('.stabs button').forEach(b
   document.querySelector('.stabs').hidden=m==='lot';$('sclaude').hidden=!(m==='text'&&samp);
   if(m==='bar'){$('toast').textContent='バーコードを枠に合わせてください'}
   else if(m==='lot'){$('toast').textContent='ロット番号(バーコード・QR・文字)を枠に合わせてください';lotTextTick()}
-  else{$('skw').value=$('kw').value;$('sgoogle').hidden=!canGoogle();
-    if(canGoogle())$('toast').textContent='文字を枠に入れて「この画面を読み取る」を押してください';
-    else{$('toast').textContent='型番やラベルの文字を枠に入れてください';textTick()}}}
+  else{$('skw').value=$('kw').value;$('sgoogle').hidden=false;tSeen=new Map();renderTC();
+    $('toast').textContent=canGoogle()?'文字を枠に入れて、ピントが合ったら「この画面を読み取る」を押してください':'文字を枠に入れて「この画面を読み取る」を押してください(設定でGoogleのURLを入れると精度が上がります)'}}
 document.querySelector('.stabs').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==smode)setMode(b.dataset.m)});
 async function openScanner(mode){
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
@@ -1020,9 +1019,9 @@ async function textTick(){if(!scanning||smode!=='text'||tBusy)return;tBusy=true;
 const canGoogle=()=>!!gasUrl()&&!inFrame;
 async function ocrGoogle(dataURL){const res=await fetch(gasUrl(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'ocr',image:dataURL})});
   const j=await res.json();if(!j.ok)throw new Error(j.error||'読み取りに失敗しました');return textToCands(j.text)}
-$('sgoogle').addEventListener('click',async()=>{const c=frameCanvas(1600);if(!c)return;const b=$('sgoogle');b.disabled=true;$('toast').textContent='Googleで読み取り中…(数秒かかります)';
+$('sgoogle').addEventListener('click',async()=>{const c=frameCanvas(1600);if(!c)return;const b=$('sgoogle');b.disabled=true;$('toast').textContent=canGoogle()?'Googleで読み取り中…(数秒かかります)':'読み取り中…';
   try{ocrPhoto=frameCanvas(640).toDataURL('image/jpeg',.72)}catch{}
-  try{const list=await ocrGoogle(c.toDataURL('image/jpeg',.85));tSeen=new Map();list.forEach((t,i)=>tSeen.set(t,100-i));renderTC();
+  try{const list=canGoogle()?await ocrGoogle(c.toDataURL('image/jpeg',.85)):await ocrLocalCanvas(c);tSeen=new Map();list.forEach((t,i)=>tSeen.set(t,100-i));renderTC();
     $('toast').textContent=list.length?'候補をタップして検索欄へ(複数タップで組み合わせ可)':'文字を読み取れませんでした。文字に寄って、明るい場所でもう一度'}
   catch(err){$('toast').textContent=(err&&err.message&&!/fetch|JSON|Unexpected/.test(err.message))?err.message:'読み取れませんでした。スクリプトを新しい版に更新したか確認してください'}
   finally{b.disabled=false}});
@@ -1106,6 +1105,14 @@ let tLog=null,tInit=null;
 function ensureTess(log){tLog=log;if(tWorker)return Promise.resolve(tWorker);
   return tInit||(tInit=(async()=>{if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
     tWorker=await Tesseract.createWorker(['jpn','eng'],1,{logger:m=>{try{tLog&&tLog(m)}catch{}}});return tWorker})().catch(e=>{tInit=null;throw e}))}
+function prepCanvas(src){const sc=Math.min(2,2000/src.width),c=document.createElement('canvas');c.width=Math.round(src.width*sc);c.height=Math.round(src.height*sc);
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);
+  try{const d=x.getImageData(0,0,c.width,c.height),p=d.data;let mn=255,mx=0;for(let i=0;i<p.length;i+=4){const g=(p[i]*299+p[i+1]*587+p[i+2]*114)/1000;p[i]=g;if(g<mn)mn=g;if(g>mx)mx=g}
+    const r=Math.max(1,mx-mn);for(let i=0;i<p.length;i+=4){const g=Math.max(0,Math.min(255,(p[i]-mn)*255/r));p[i]=p[i+1]=p[i+2]=g}x.putImageData(d,0,0)}catch{}return c}
+async function ocrLocalCanvas(src){await ensureTess(m=>{if(/load/.test(m.status))$('toast').textContent='初回の準備中…(読み取りデータを取得しています)'});
+  const {data}=await tWorker.recognize(prepCanvas(src));
+  const L=Array.isArray(data.lines)&&data.lines.length?data.lines.filter(l=>l.confidence>=60).map(l=>l.text).join('\n'):data.text;
+  return textToCands(L)}
 async function ocrLocal(blob){
   await ensureTess(m=>{if(m.status==='recognizing text')$('msg').textContent='文字を読み取り中… '+Math.round(m.progress*100)+'%';else if(/load/.test(m.status))$('msg').textContent='初回の準備中…(読み取りデータを取得しています)'});
   const {data}=await tWorker.recognize(blob);return textToCands(data.text)}
