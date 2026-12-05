@@ -738,6 +738,7 @@ $('pfs').innerHTML=P.map(p=>`<div class="pf" id="pf_${p.k}"><div class="pfh"><b>
 const SET=['gas','pack','basis','minP','minR','ship','shipCustom',...P.map(p=>'fee_'+p.k)];
 const ss=store.get('settings',{});SET.forEach(k=>{if(ss[k]!=null)$(k).value=ss[k]});
 const saveSet=()=>{const o={};SET.forEach(k=>o[k]=$(k).value);store.set('settings',o)};
+try{const m=location.hash.match(/(?:^#|&)gas=([^&]+)/);if(m){const u=decodeURIComponent(m[1]);if(/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(u)){$('gas').value=u;saveSet();setTimeout(()=>{try{const t=$('toast')||$('msg');if($('msg'))$('msg').textContent='スプレッドシート連携のURLを設定しました。'}catch{}},300)}history.replaceState(null,'',location.pathname+location.search)}}catch{}
 
 /* 商品データ */
 let items=store.get('items',[]);let curId=store.get('cur',null);
