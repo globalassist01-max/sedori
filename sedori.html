@@ -31,6 +31,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Got
 #file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .kw{display:flex;gap:8px;margin-top:8px}
 .kw.big input{min-height:58px;font-size:19px;border-radius:12px}.kw.big button{min-height:58px;font-size:18px;padding:8px 22px;border-radius:12px}
+.kpad{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#d4d6dc;padding:6px 3px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.18);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.kpad[hidden]{display:none}
+.kpad .kr{display:flex;gap:4px;margin:0 0 6px;justify-content:center}
+.kpad .kr:last-child{margin-bottom:0}
+.kpad button{flex:1 1 0;min-width:0;height:46px;border:0;border-radius:7px;background:#fff;color:#1b1b1f;font:inherit;font-size:20px;font-weight:700;box-shadow:0 1px 0 rgba(0,0,0,.25);padding:0;cursor:pointer}
+.kpad button:active{background:#b9bcc4}
+.kpad .num button{background:#eef0f3}
+.kpad .fn{background:#aeb2bb;font-size:15px}
+.kpad .sym{flex:0.9 1 0;font-size:22px;background:#fff7d6}
+.kpad .go{flex:2 1 0;background:#1b1b1f;color:#fff;font-size:17px}
+.kpad .sp{flex:2.2 1 0;font-size:14px}
+.kpad .bs{flex:1.5 1 0;background:#aeb2bb}
+body.kpon{padding-bottom:260px}
+.kbsw{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:#fff}.kbsw input{width:20px;height:20px;min-height:0;margin:0}
 .hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hist:empty{display:none}
 .hist button{min-height:38px;padding:4px 12px;border-radius:999px;border:0;background:rgba(255,255,255,.92);color:#1b1b1f;font:inherit;font-weight:700;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .hist button.clr{background:transparent;color:#fff;text-decoration:underline;font-weight:400;font-size:13px}
@@ -211,6 +225,7 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
   <form id="kwForm" class="kw big" role="search"><input id="kw" type="search" autocomplete="off" enterkeyhint="search" placeholder="型番・商品名(例:UL18DSL)" aria-label="型番・商品名で検索"><button type="submit">検索</button></form>
   <div class="hist" id="hist"></div>
   <label class="autom"><input type="checkbox" id="autoMerc" checked> 検索したらメルカリの売り切れを開く</label>
+  <label class="kbsw"><input type="checkbox" id="useKpad" checked> 型番キーボードを使う(英数字・ハイフン)</label>
   <details class="more" id="more"><summary>その他の読み取り(バーコード・Googleレンズ・文字)</summary>
   <div class="btns">
     <button class="scan" id="live" type="button">
@@ -718,6 +733,13 @@ function json_(o) {
   </div>
 </div>
 
+<div class="kpad" id="kpad" hidden aria-label="型番キーボード">
+  <div class="kr num"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="0">0</button></div>
+  <div class="kr"><button type="button" data-k="Q">Q</button><button type="button" data-k="W">W</button><button type="button" data-k="E">E</button><button type="button" data-k="R">R</button><button type="button" data-k="T">T</button><button type="button" data-k="Y">Y</button><button type="button" data-k="U">U</button><button type="button" data-k="I">I</button><button type="button" data-k="O">O</button><button type="button" data-k="P">P</button></div>
+  <div class="kr"><button type="button" data-k="A">A</button><button type="button" data-k="S">S</button><button type="button" data-k="D">D</button><button type="button" data-k="F">F</button><button type="button" data-k="G">G</button><button type="button" data-k="H">H</button><button type="button" data-k="J">J</button><button type="button" data-k="K">K</button><button type="button" data-k="L">L</button><button type="button" class="sym" data-k="-">-</button></div>
+  <div class="kr"><button type="button" data-k="Z">Z</button><button type="button" data-k="X">X</button><button type="button" data-k="C">C</button><button type="button" data-k="V">V</button><button type="button" data-k="B">B</button><button type="button" data-k="N">N</button><button type="button" data-k="M">M</button><button type="button" class="sym" data-k="/">/</button><button type="button" class="bs" data-a="bs" aria-label="1文字削除">⌫</button></div>
+  <div class="kr"><button type="button" class="fn" data-a="jp">日本語</button><button type="button" class="sym" data-k=".">.</button><button type="button" class="sp" data-k=" ">スペース</button><button type="button" class="fn" data-a="clr">全消去</button><button type="button" class="go" data-a="go">検索</button></div>
+</div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1169,6 +1191,30 @@ $('kwForm').addEventListener('submit',e=>{e.preventDefault();const n=$('kw').val
   addHist(n);
   if($('autoMerc').checked){try{const w=window.open(P[0].url(n,filt()),'_blank');if(w)w.opener=null}catch{}}
   $('kw').value='';$('kw').blur();startByName(n)});
+/* 型番キーボード(アプリ内キーボード) */
+{const pad=$('kpad'),targets=['kw','name'];let tgt=null,sys=false;
+  $('useKpad').checked=store.get('useKpad',true);
+  const on=()=>$('useKpad').checked&&!sys;
+  const apply=el=>{if(on())el.setAttribute('inputmode','none');else el.removeAttribute('inputmode')};
+  targets.forEach(id=>{const el=$(id);if(!el)return;apply(el);
+    el.addEventListener('focus',()=>{tgt=el;apply(el);if(on()){pad.hidden=false;document.body.classList.add('kpon');setTimeout(()=>el.scrollIntoView({block:'center',behavior:'smooth'}),50)}});
+    el.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==el){pad.hidden=true;document.body.classList.remove('kpon');if(sys){sys=false;apply(el)}}},0)})});
+  $('useKpad').addEventListener('change',()=>{store.set('useKpad',$('useKpad').checked);targets.forEach(id=>$(id)&&apply($(id)));if(!$('useKpad').checked){pad.hidden=true;document.body.classList.remove('kpon')}});
+  const ins=t=>{const el=tgt;if(!el)return;const a=el.selectionStart??el.value.length,b=el.selectionEnd??a;el.value=el.value.slice(0,a)+t+el.value.slice(b);const p=a+t.length;try{el.setSelectionRange(p,p)}catch{}el.dispatchEvent(new Event('input',{bubbles:true}))};
+  pad.addEventListener('pointerdown',e=>{e.preventDefault()});
+  pad.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!tgt)return;const el=tgt;
+    if(b.dataset.k!=null){ins(b.dataset.k);return}
+    const a=b.dataset.a;
+    if(a==='bs'){const s0=el.selectionStart??el.value.length,s1=el.selectionEnd??s0;if(s0!==s1)ins('');else if(s0>0){el.value=el.value.slice(0,s0-1)+el.value.slice(s0);try{el.setSelectionRange(s0-1,s0-1)}catch{}el.dispatchEvent(new Event('input',{bubbles:true}))}}
+    else if(a==='clr'){el.value='';el.dispatchEvent(new Event('input',{bubbles:true}))}
+    else if(a==='jp'){sys=true;pad.hidden=true;document.body.classList.remove('kpon');el.removeAttribute('inputmode');el.blur();sys=true;el.focus()}
+    else if(a==='go'){if(el.id==='kw'){$('kwForm').requestSubmit()}else{el.dispatchEvent(new Event('change',{bubbles:true}));el.blur()}}
+  });
+  let bsT=null;const bs=pad.querySelector('[data-a=bs]');
+  bs.addEventListener('pointerdown',()=>{bsT=setTimeout(function r(){bs.click();bsT=setTimeout(r,80)},450)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>bs.addEventListener(ev,()=>clearTimeout(bsT)));
+}
+
 $('sclose').addEventListener('click',closeScanner);$('sdone').addEventListener('click',closeScanner);
 let torchOn=false;$('torch').addEventListener('click',async()=>{try{torchOn=!torchOn;await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]})}catch{}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanning)closeScanner()});
