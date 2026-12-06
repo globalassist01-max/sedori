@@ -30,6 +30,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Got
 .scan svg{width:28px;height:28px;flex:none}
 #file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .kw{display:flex;gap:8px;margin-top:8px}
+.kw.big input{min-height:58px;font-size:19px;border-radius:12px}.kw.big button{min-height:58px;font-size:18px;padding:8px 22px;border-radius:12px}
+.hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hist:empty{display:none}
+.hist button{min-height:38px;padding:4px 12px;border-radius:999px;border:0;background:rgba(255,255,255,.92);color:#1b1b1f;font:inherit;font-weight:700;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.hist button.clr{background:transparent;color:#fff;text-decoration:underline;font-weight:400;font-size:13px}
+.autom{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#fff}.autom input{width:20px;height:20px;min-height:0;margin:0}
+.more{margin-top:10px;border:1.5px solid rgba(255,255,255,.5);border-radius:12px;padding:0 10px}
+.more summary{min-height:44px;display:flex;align-items:center;font-weight:700;font-size:14px;cursor:pointer;color:#fff}
+.more[open]{padding-bottom:10px}
 .kw input{flex:1;background:#fff;color:#1b1b1f;border:0;min-height:50px;font-weight:700}
 .kw button{flex:none;min-height:50px;background:#1b1b1f;color:#fff;border-color:#1b1b1f;padding:8px 18px}
 .ocr{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:56px;min-height:50px;border-radius:10px;background:#fff;color:#1b1b1f;cursor:pointer;font-size:11px;font-weight:900;line-height:1;gap:2px}
@@ -199,7 +207,11 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
 <body>
 <header class="top">
   <h1>フリマ利益判定</h1>
-  <p>バーコード・Googleレンズ・キーワードで商品を特定 → 中古相場4サイトで判定</p>
+  <p>型番・商品名を入れて検索 → メルカリの売り切れ相場がすぐ開きます</p>
+  <form id="kwForm" class="kw big" role="search"><input id="kw" type="search" autocomplete="off" enterkeyhint="search" placeholder="型番・商品名(例:UL18DSL)" aria-label="型番・商品名で検索"><button type="submit">検索</button></form>
+  <div class="hist" id="hist"></div>
+  <label class="autom"><input type="checkbox" id="autoMerc" checked> 検索したらメルカリの売り切れを開く</label>
+  <details class="more" id="more"><summary>その他の読み取り(バーコード・Googleレンズ・文字)</summary>
   <div class="btns">
     <button class="scan" id="live" type="button">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10V5h5M23 5h5v5M28 22v5h-5M9 27H4v-5M10 11v10M14 11v10M17 11v10M21 11v10"/></svg><span>バーコード<small id="liveSub">連続スキャン</small></span></button>
@@ -207,13 +219,14 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10V5h5M23 5h5v5M28 22v5h-5M9 27H4v-5M10 11v10M14 11v10M17 11v10M21 11v10"/></svg><span>バーコード<small>写真で読み取る</small></span></label>
     <a class="scan" id="lensBtn" href="https://www.google.co.jp/?hl=ja" target="_blank" rel="noopener" style="text-decoration:none">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12V9a4 4 0 0 1 4-4h3M20 5h3a4 4 0 0 1 4 4v3M27 20v3a4 4 0 0 1-4 4h-3M12 27H9a4 4 0 0 1-4-4v-3"/><circle cx="16" cy="16" r="4.5"/></svg><span>Googleレンズ<small>見た目で探す</small></span></a>
+<label class="scan" id="ocrBtn" for="ocrFile"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V7a2 2 0 0 1 2-2h4M21 5h4a2 2 0 0 1 2 2v4M27 21v4a2 2 0 0 1-2 2h-4M11 27H7a2 2 0 0 1-2-2v-4M11 11h10M16 11v10M13 21h6"/></svg><span>文字<small>型番を読み取る</small></span></label>
   </div>
-  <form id="kwForm" class="kw" role="search"><input id="kw" type="search" autocomplete="off" enterkeyhint="search" placeholder="商品名・型番で検索" aria-label="商品名・型番で検索"><label class="ocr" for="ocrFile" aria-label="画像から商品名・型番を読み取る"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V7a2 2 0 0 1 2-2h4M21 5h4a2 2 0 0 1 2 2v4M27 21v4a2 2 0 0 1-2 2h-4M11 27H7a2 2 0 0 1-2-2v-4M11 11h10M16 11v10M13 21h6"/></svg><span>文字</span></label><button type="submit">検索</button></form>
+  <button class="photoalt" id="photoAlt" type="button">写真でバーコードを読み取る</button>
+  </details>
   <input id="ocrFile" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
   <div class="cands" id="cands" hidden><small id="candHead">タップすると検索欄に入ります</small><div id="candList"></div></div>
   <button class="salebtn" id="saleOpen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg>売れた商品を登録(売却登録)</button>
   <input id="file" type="file" accept="image/*" capture="environment">
-  <button class="photoalt" id="photoAlt" type="button">写真でバーコードを読み取る</button>
   <div class="lens" id="lens" hidden>
     <p style="margin:0 0 8px;font-size:15px">Googleレンズで見つけた商品名(型番があれば型番)をコピーして、ここに貼り付け</p>
     <form id="lensForm" class="lensrow"><input id="lensName" autocomplete="off" placeholder="例:SONY WH-1000XM4" aria-label="商品名"><button type="submit">この名前で探す</button></form>
@@ -1083,7 +1096,7 @@ $('live').addEventListener('click',()=>openScanner('bar'));
 let camOK=true;
 {const pp=document.permissionsPolicy||document.featurePolicy;let ok=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
  try{if(ok&&pp&&pp.allowsFeature)ok=pp.allowsFeature('camera')}catch{}if(!ok){camOK=false;photoMode()}}
-document.querySelector('label.ocr').addEventListener('click',e=>{if(camOK){e.preventDefault();openScanner('text')}});
+$('ocrBtn').addEventListener('click',e=>{if(camOK){e.preventDefault();openScanner('text')}});
 $('photoAlt').addEventListener('click',()=>$('file').click());
 $('lensBtn').addEventListener('click',()=>{$('lens').hidden=false});
 function startByName(n){
@@ -1144,7 +1157,17 @@ $('ocrFile').addEventListener('change',async e=>{const f=e.target.files&&e.targe
     if(list&&list.length){showCands(list,how);$('msg').textContent='候補から選んで「検索」を押してください。'}
     else $('msg').textContent='文字を読み取れませんでした。ラベルや型番に寄って、明るい場所で撮り直してください。'}
   catch{$('msg').textContent='読み取りに失敗しました。通信状態を確認するか、文字に寄って撮り直してください。'}});
+let hist=store.get('hist',[]);
+function renderHist(){const H=$('hist');H.innerHTML='';if(!hist.length)return;
+  hist.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',()=>{$('kw').value=t;$('kwForm').requestSubmit()});H.appendChild(b)});
+  const c=document.createElement('button');c.type='button';c.className='clr';c.textContent='履歴を消す';
+  c.addEventListener('click',()=>{if(c.dataset.armed){hist=[];store.set('hist',hist);renderHist()}else{c.dataset.armed=1;c.textContent='本当に消す?';setTimeout(()=>{delete c.dataset.armed;c.textContent='履歴を消す'},2500)}});H.appendChild(c)}
+function addHist(n){hist=[n,...hist.filter(x=>x!==n)].slice(0,12);store.set('hist',hist);renderHist()}
+renderHist();
+$('autoMerc').checked=store.get('autoMerc',true);$('autoMerc').addEventListener('change',()=>store.set('autoMerc',$('autoMerc').checked));
 $('kwForm').addEventListener('submit',e=>{e.preventDefault();const n=$('kw').value.trim();if(!n){$('kw').focus();return}
+  addHist(n);
+  if($('autoMerc').checked){try{const w=window.open(P[0].url(n,filt()),'_blank');if(w)w.opener=null}catch{}}
   $('kw').value='';$('kw').blur();startByName(n)});
 $('sclose').addEventListener('click',closeScanner);$('sdone').addEventListener('click',closeScanner);
 let torchOn=false;$('torch').addEventListener('click',async()=>{try{torchOn=!torchOn;await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]})}catch{}});
