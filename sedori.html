@@ -250,14 +250,14 @@ body.selon{padding-bottom:120px}
   <section class="card">
     <h2><b>1</b>商品</h2>
     <div class="row">
-      <div><label for="jan">JAN / ISBN</label><input id="jan" inputmode="numeric" autocomplete="off" placeholder="4901234567894"></div>
+      <div><label for="jan">JAN / ISBN</label><input id="jan" autocomplete="off" placeholder="4901234567894"></div>
       <div><label for="name">商品名(検索に使用)</label><input id="name" autocomplete="off" placeholder="型番・商品名"></div>
     </div>
     <div class="row">
-      <div><label for="cost">仕入れ値</label><div class="yen"><input id="cost" inputmode="numeric" placeholder="0"></div></div>
+      <div><label for="cost">仕入れ値</label><div class="yen"><input id="cost" placeholder="0"></div></div>
       <div><label for="ship">配送方法</label><select id="ship"></select></div>
     </div>
-    <div id="shipCustomWrap" hidden><label for="shipCustom">送料(手入力)</label><div class="yen"><input id="shipCustom" inputmode="numeric" value="0"></div></div>
+    <div id="shipCustomWrap" hidden><label for="shipCustom">送料(手入力)</label><div class="yen"><input id="shipCustom" value="0"></div></div>
     <label>商品写真(スプレッドシートに登録されます)</label>
     <div class="photo"><div class="ph" id="ph"><span>写真なし</span></div>
       <div class="phb"><label class="btn2" for="phCam">撮影</label><label class="btn2" for="phLib">画像を選ぶ</label><button type="button" id="phDel" hidden>削除</button></div></div>
@@ -270,7 +270,7 @@ body.selon{padding-bottom:120px}
     <p class="hint" style="margin:0 0 4px">仕入れる商品だけ入れてください。「登録して次の商品へ」で、スプレッドシートの年ごとの古物台帳シート(例:古物台帳_2026)に載ります。</p>
     <div class="row">
       <div><label for="kDate">仕入れ日</label><input id="kDate" type="date"></div>
-      <div><label for="kQty">数量</label><input id="kQty" inputmode="numeric" placeholder="1"></div>
+      <div><label for="kQty">数量</label><input id="kQty" placeholder="1"></div>
     </div>
     <label for="kFeat">特徴(型番・製造番号・色・傷など)</label><input id="kFeat" autocomplete="off" placeholder="例:DAS-303K-W 製造番号E054498 白 天面に小傷">
     <label for="kPick">登録済みの仕入れ先から選ぶ</label>
@@ -295,10 +295,10 @@ body.selon{padding-bottom:120px}
       <summary>手数料・梱包・判定基準の設定</summary>
       <div class="row" id="feeset"></div>
       <div class="row">
-        <div><label for="pack">梱包材など</label><div class="yen"><input id="pack" inputmode="numeric" value="50"></div></div>
+        <div><label for="pack">梱包材など</label><div class="yen"><input id="pack" value="50"></div></div>
         <div><label for="basis">判定に使う相場</label><select id="basis"><option value="med">中央値</option><option value="min">最安値(慎重)</option></select></div>
-        <div><label for="minP">最低利益</label><div class="yen"><input id="minP" inputmode="numeric" value="500"></div></div>
-        <div><label for="minR">最低利益率(仕入れ比 %)</label><input id="minR" inputmode="decimal" value="20"></div>
+        <div><label for="minP">最低利益</label><div class="yen"><input id="minP" value="500"></div></div>
+        <div><label for="minR">最低利益率(仕入れ比 %)</label><input id="minR" value="20"></div>
       </div>
       <p class="note">初期値:メルカリ10%・ラクマ10%(実績で最低4.5%まで下がる変動制)・Yahoo!フリマ5%・ヤフオク10%。送料はらくらくメルカリ便の料金で、他サイトもほぼ同水準。設定はこの端末に記憶されます。</p>
     </details>
@@ -685,12 +685,12 @@ function json_(o) {
       <div class="scard">
         <label for="sSite">販売先</label><select id="sSite"></select>
         <div class="row">
-          <div><label for="sPrice">実際に売れた価格</label><div class="yen"><input id="sPrice" inputmode="numeric" placeholder="0"></div></div>
+          <div><label for="sPrice">実際に売れた価格</label><div class="yen"><input id="sPrice" placeholder="0"></div></div>
           <div><label for="sDate">売却日</label><input id="sDate" type="date"></div>
           <div><label for="sRate">手数料</label><select id="sRate"></select></div>
           <div><label for="sShip">配送方法</label><select id="sShip"></select></div>
         </div>
-        <div id="sShipCustomWrap" hidden><label for="sShipCustom">送料(手入力)</label><div class="yen"><input id="sShipCustom" inputmode="numeric" placeholder="0"></div></div>
+        <div id="sShipCustomWrap" hidden><label for="sShipCustom">送料(手入力)</label><div class="yen"><input id="sShipCustom" placeholder="0"></div></div>
         <p class="hint" id="sPackNote"></p>
       </div>
       <div class="tag stag" id="sTag">
@@ -750,9 +750,9 @@ const JUNK_RE=/ジャンク|部品取り|部品どり|動作未確認|通電の�
 const SHIP=[['nekopos','ネコポス',210],['compact','宅急便コンパクト(箱込)',520],['t60','宅急便60',750],['t80','宅急便80',850],['t100','宅急便100',1050],['t120','宅急便120',1200],['t140','宅急便140',1450],['t160','宅急便160',1700],['custom','手入力',0]];
 
 $('ship').innerHTML=SHIP.map(s=>`<option value="${s[0]}">${esc(s[1])}${s[0]==='custom'?'':' ¥'+s[2].toLocaleString()}</option>`).join('');
-$('feeset').innerHTML=P.map(p=>`<div><label for="fee_${p.k}">${esc(p.n)} 手数料(%)</label><input id="fee_${p.k}" inputmode="decimal" value="${p.fee}"></div>`).join('');
+$('feeset').innerHTML=P.map(p=>`<div><label for="fee_${p.k}">${esc(p.n)} 手数料(%)</label><input id="fee_${p.k}" value="${p.fee}"></div>`).join('');
 $('pfs').innerHTML=P.map(p=>`<div class="pf" id="pf_${p.k}"><div class="pfh"><b>${esc(p.n)}</b>${p.sub?`<small>${esc(p.sub)}</small>`:''}<a id="go_${p.k}" target="_blank" rel="noopener">${esc(p.lbl)}</a></div>
-<form class="pin" data-k="${p.k}"><div class="yen"><input id="pr_${p.k}" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="売れた価格を1つずつ" aria-label="${esc(p.n)}の売れた価格"></div><button type="submit">追加</button></form>
+<form class="pin" data-k="${p.k}"><div class="yen"><input id="pr_${p.k}" enterkeyhint="done" autocomplete="off" placeholder="売れた価格を1つずつ" aria-label="${esc(p.n)}の売れた価格"></div><button type="submit">追加</button></form>
 <div class="chips" id="ch_${p.k}"></div>
 <button type="button" class="pastebtn" data-paste="${p.k}">一覧をまとめて貼り付け</button>
 <div class="paste" id="pa_${p.k}" hidden><p class="hint" style="margin:0 0 6px">${esc(p.n)}の売り切れ一覧で、画面を長押し→「すべてを選択」→コピーして、下に貼り付けてください。</p>
