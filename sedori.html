@@ -212,6 +212,17 @@ body.selon{padding-bottom:120px}
 .sfoot .shutter{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff!important;color:#1b1b1f!important;border:0!important;min-height:56px!important;margin:6px 0 4px!important;font-size:17px!important}
 .sfoot .shutter svg{width:24px;height:24px}.sfoot .shutter:disabled{opacity:.6}
 .sfoot button{width:100%;margin-top:10px;background:var(--red);border-color:var(--red);color:#fff;font-size:17px;min-height:52px}
+.kpad{position:fixed;left:0;right:0;bottom:0;z-index:60;background:light-dark(#d3d6dd,#26262b);padding:6px 4px calc(6px + env(safe-area-inset-bottom));display:grid;gap:7px;box-shadow:0 -2px 12px rgba(0,0,0,.22);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.kpad[hidden]{display:none}
+.kpad .kr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.kpad button{min-height:46px;padding:0;border:0;border-radius:7px;background:light-dark(#fff,#56565d);color:light-dark(#111,#fff);font:inherit;font-size:20px;font-weight:600;box-shadow:0 1px 0 rgba(0,0,0,.3);cursor:pointer}
+.kpad button:active{background:light-dark(#b9bdc7,#7a7a82)}
+.kpad .kn button{background:light-dark(#f0f2f6,#48484e)}
+.kpad .ks{grid-template-columns:1.3fr 3fr 1.3fr 1.6fr}
+.kpad .fn{background:light-dark(#aeb3be,#3b3b41);font-size:16px}
+.kpad .go{background:var(--red);color:#fff;font-size:17px;font-weight:900}
+body.kpon{padding-bottom:300px}
+.kw .clr,.srow .clr,.srow2 .clr{background:transparent!important;color:#8a867e!important;min-height:0!important;width:38px!important;padding:0!important;border:0!important}
 </style>
 </head>
 <body>
@@ -1290,9 +1301,39 @@ $('sClose').addEventListener('click',closeSale);
 $('sNext').addEventListener('click',()=>{sShow('sFind');$('sLot').value='';renderStock()});
 $('sScan').addEventListener('click',()=>openScanner('lot'));
 
-/* 型番・数字の欄は英数字キーボード(ローマ字+数字)を出す */
-['kw','skw','name','jan','lensName','sLot','cost','shipCustom','kQty','pack','minP','minR','sPrice','sShipCustom',...P.map(p=>'fee_'+p.k),...P.map(p=>'pr_'+p.k)].forEach(id=>{const el=$(id);if(!el)return;
-  el.setAttribute('inputmode','url');el.setAttribute('autocapitalize','off');el.setAttribute('autocorrect','off');el.setAttribute('spellcheck','false')});
+/* 英数字キーボード(数字とローマ字を同じ画面に表示するアプリ内キーボード) */
+{const KP_IDS=['kw','skw','jan','sLot','cost','shipCustom','kQty','pack','minP','minR','sPrice','sShipCustom',...P.map(p=>'fee_'+p.k),...P.map(p=>'pr_'+p.k)];
+ const targets=new Set(KP_IDS.map(id=>$(id)).filter(Boolean));
+ targets.forEach(el=>{el.setAttribute('inputmode','none');el.setAttribute('autocapitalize','off');el.setAttribute('autocorrect','off');el.setAttribute('spellcheck','false')});
+ const rows=['1234567890','QWERTYUIOP','ASDFGHJKL-','ZXCVBNM/.⌫'];
+ const pad=document.createElement('div');pad.className='kpad';pad.hidden=true;pad.setAttribute('role','group');pad.setAttribute('aria-label','英数字キーボード');
+ pad.innerHTML=rows.map((r,i)=>'<div class="kr'+(i?'':' kn')+'">'+[...r].map(c=>c==='⌫'?'<button type="button" class="fn" data-k="BS" aria-label="1文字消す">⌫</button>':'<button type="button" data-k="'+c+'">'+c+'</button>').join('')+'</div>').join('')+
+  '<div class="kr ks"><button type="button" class="fn" data-k="JA">あいう</button><button type="button" class="fn" data-k=" ">空白</button><button type="button" class="fn" data-k="HIDE">閉じる</button><button type="button" class="go" data-k="GO">検索</button></div>';
+ document.body.appendChild(pad);
+ let tgt=null,rep=null;
+ const show=el=>{tgt=el;pad.hidden=false;document.body.classList.add('kpon');
+   pad.querySelector('[data-k=GO]').textContent=el.form?((el.id==='kw'||el.id==='sLot')?'検索':el.closest('.pin')?'追加':'決定'):'完了';
+   setTimeout(()=>{const r=el.getBoundingClientRect(),ph=pad.getBoundingClientRect().height;if(r.bottom>innerHeight-ph-8||r.top<0)el.scrollIntoView({block:'center'})},40)};
+ const hide=()=>{pad.hidden=true;document.body.classList.remove('kpon');tgt=null};
+ targets.forEach(el=>{
+   el.addEventListener('focus',()=>{if(!el.dataset.sys)show(el)});
+   el.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==el){delete el.dataset.sys;el.setAttribute('inputmode','none')}
+     const a=document.activeElement;if(!(targets.has(a)&&!a.dataset.sys))hide()},60))});
+ function press(k){const el=tgt;if(!el)return;
+   let s=el.selectionStart,t=el.selectionEnd;if(s==null){s=t=el.value.length}
+   if(k==='BS'){if(s===t){if(!s)return;s--}el.setRangeText('',s,t,'end')}else el.setRangeText(k,s,t,'end');
+   el.dispatchEvent(new Event('input',{bubbles:true}))}
+ const stopRep=()=>{clearTimeout(rep);clearInterval(rep);rep=null};
+ pad.addEventListener('mousedown',e=>e.preventDefault());
+ pad.addEventListener('pointerdown',e=>{e.preventDefault();const b=e.target.closest('button[data-k]');if(!b||!tgt)return;const k=b.dataset.k;
+   if(k.length===1){press(k);return}
+   if(k==='BS'){press('BS');stopRep();rep=setTimeout(()=>{rep=setInterval(()=>press('BS'),70)},400)}});
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>pad.addEventListener(ev,stopRep));
+ pad.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b||!tgt)return;const k=b.dataset.k,el=tgt;
+   if(k==='HIDE'){el.blur();hide()}
+   else if(k==='GO'){if(el.form)el.form.requestSubmit();else{el.blur();hide()}}
+   else if(k==='JA'){hide();el.dataset.sys='1';el.setAttribute('inputmode','text');el.blur();el.focus()}});
+}
 
 /* すべての入力欄に「×」(一発消去)ボタン */
 document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=date]),textarea').forEach(el=>{
