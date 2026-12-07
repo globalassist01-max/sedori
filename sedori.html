@@ -1290,6 +1290,10 @@ $('sClose').addEventListener('click',closeSale);
 $('sNext').addEventListener('click',()=>{sShow('sFind');$('sLot').value='';renderStock()});
 $('sScan').addEventListener('click',()=>openScanner('lot'));
 
+/* 型番・数字の欄は英数字キーボード(ローマ字+数字)を出す */
+['kw','skw','name','jan','lensName','sLot','cost','shipCustom','kQty','pack','minP','minR','sPrice','sShipCustom',...P.map(p=>'fee_'+p.k),...P.map(p=>'pr_'+p.k)].forEach(id=>{const el=$(id);if(!el)return;
+  el.setAttribute('inputmode','url');el.setAttribute('autocapitalize','off');el.setAttribute('autocorrect','off');el.setAttribute('spellcheck','false')});
+
 /* すべての入力欄に「×」(一発消去)ボタン */
 document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=date]),textarea').forEach(el=>{
   if(el.closest('.cw'))return;
