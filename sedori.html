@@ -31,20 +31,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Got
 #file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .kw{display:flex;gap:8px;margin-top:8px}
 .kw.big input{min-height:58px;font-size:19px;border-radius:12px}.kw.big button{min-height:58px;font-size:18px;padding:8px 22px;border-radius:12px}
-.kpad{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#d4d6dc;padding:6px 3px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.18);user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.kpad[hidden]{display:none}
-.kpad .kr{display:flex;gap:4px;margin:0 0 6px;justify-content:center}
-.kpad .kr:last-child{margin-bottom:0}
-.kpad button{flex:1 1 0;min-width:0;height:46px;border:0;border-radius:7px;background:#fff;color:#1b1b1f;font:inherit;font-size:20px;font-weight:700;box-shadow:0 1px 0 rgba(0,0,0,.25);padding:0;cursor:pointer}
-.kpad button:active{background:#b9bcc4}
-.kpad .num button{background:#eef0f3}
-.kpad .fn{background:#aeb2bb;font-size:15px}
-.kpad .sym{flex:0.9 1 0;font-size:22px;background:#fff7d6}
-.kpad .go{flex:2 1 0;background:#1b1b1f;color:#fff;font-size:17px}
-.kpad .sp{flex:2.2 1 0;font-size:14px}
-.kpad .bs{flex:1.5 1 0;background:#aeb2bb}
-body.kpon{padding-bottom:260px}
-.kbsw{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:#fff}.kbsw input{width:20px;height:20px;min-height:0;margin:0}
 .hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hist:empty{display:none}
 .hist button{min-height:38px;padding:4px 12px;border-radius:999px;border:0;background:rgba(255,255,255,.92);color:#1b1b1f;font:inherit;font-weight:700;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .hist button.clr{background:transparent;color:#fff;text-decoration:underline;font-weight:400;font-size:13px}
@@ -180,6 +166,16 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 8px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px}
 .list li.cur{background:var(--bg)}
+.list.sel li{grid-template-columns:auto minmax(0,1fr) auto}
+.list .ck{grid-row:span 2;align-self:center;width:26px;height:26px;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:16px}
+.list li.on{background:#fdecea}.list li.on .ck{background:var(--no);border-color:var(--no)}
+.selbar{position:fixed;left:0;right:0;bottom:0;z-index:45;background:#1b1b1f;color:#fff;padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 -2px 12px rgba(0,0,0,.25)}
+.selbar[hidden]{display:none}
+.selbar b{font-size:16px;margin-right:auto}
+.selbar button{min-height:42px;padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.4);color:#fff;font:inherit;font-weight:700;font-size:14px}
+.selbar .del{background:var(--no);border-color:var(--no)}
+.selbar .del:disabled{opacity:.45}
+body.selon{padding-bottom:120px}
 .list .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list .p{font-weight:900;text-align:right;white-space:nowrap}
 .list .d{font-size:12px;color:var(--mute)}.list .v{font-size:12px;text-align:right;font-weight:700;white-space:nowrap}
 .empty{color:var(--mute);font-size:14px}
@@ -225,7 +221,6 @@ tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
   <form id="kwForm" class="kw big" role="search"><input id="kw" type="search" autocomplete="off" enterkeyhint="search" placeholder="型番・商品名(例:UL18DSL)" aria-label="型番・商品名で検索"><button type="submit">検索</button></form>
   <div class="hist" id="hist"></div>
   <label class="autom"><input type="checkbox" id="autoMerc" checked> 検索したらメルカリの売り切れを開く</label>
-  <label class="kbsw"><input type="checkbox" id="useKpad" checked> 型番キーボードを使う(英数字・ハイフン)</label>
   <details class="more" id="more"><summary>その他の読み取り(バーコード・Googleレンズ・文字)</summary>
   <div class="btns">
     <button class="scan" id="live" type="button">
@@ -664,12 +659,13 @@ function json_(o) {
   <section class="card" style="margin-top:16px">
     <h2>スキャンリスト <span class="sub" id="lcount"></span></h2>
     <ul class="list" id="list"></ul>
-    <div class="acts"><button id="copy" type="button">CSVをコピー</button><button id="clear" type="button">リストを空にする</button></div>
+    <div class="acts"><button id="selOn" type="button">選んで削除</button><button id="copy" type="button">CSVをコピー</button><button id="clear" type="button">リストを空にする</button></div>
     <div class="msg" id="hmsg" role="status"></div>
   </section>
  </aside>
 </main>
 
+<div class="selbar" id="selbar" hidden><b id="selCnt">0件選択</b><button type="button" id="selSent">登録済みを全部選ぶ</button><button type="button" id="selTodo">未判定を全部選ぶ</button><button type="button" id="selAll">全部選ぶ</button><button type="button" id="selNone">選択を外す</button><button type="button" id="selCancel">やめる</button><button type="button" class="del" id="selDel" disabled>削除</button></div>
 <div class="sale" id="sale" hidden>
   <div class="shd"><button type="button" id="saleBack">戻る</button><b>売却登録</b></div>
   <div class="sbody">
@@ -733,13 +729,6 @@ function json_(o) {
   </div>
 </div>
 
-<div class="kpad" id="kpad" hidden aria-label="型番キーボード">
-  <div class="kr num"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="0">0</button></div>
-  <div class="kr"><button type="button" data-k="Q">Q</button><button type="button" data-k="W">W</button><button type="button" data-k="E">E</button><button type="button" data-k="R">R</button><button type="button" data-k="T">T</button><button type="button" data-k="Y">Y</button><button type="button" data-k="U">U</button><button type="button" data-k="I">I</button><button type="button" data-k="O">O</button><button type="button" data-k="P">P</button></div>
-  <div class="kr"><button type="button" data-k="A">A</button><button type="button" data-k="S">S</button><button type="button" data-k="D">D</button><button type="button" data-k="F">F</button><button type="button" data-k="G">G</button><button type="button" data-k="H">H</button><button type="button" data-k="J">J</button><button type="button" data-k="K">K</button><button type="button" data-k="L">L</button><button type="button" class="sym" data-k="-">-</button></div>
-  <div class="kr"><button type="button" data-k="Z">Z</button><button type="button" data-k="X">X</button><button type="button" data-k="C">C</button><button type="button" data-k="V">V</button><button type="button" data-k="B">B</button><button type="button" data-k="N">N</button><button type="button" data-k="M">M</button><button type="button" class="sym" data-k="/">/</button><button type="button" class="bs" data-a="bs" aria-label="1文字削除">⌫</button></div>
-  <div class="kr"><button type="button" class="fn" data-a="jp">日本語</button><button type="button" class="sym" data-k=".">.</button><button type="button" class="sp" data-k=" ">スペース</button><button type="button" class="fn" data-a="clr">全消去</button><button type="button" class="go" data-a="go">検索</button></div>
-</div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -871,13 +860,14 @@ function nextBtn(it,r){const a=$('next'),u=gasUrl(),has=!!(it.jan||it.name);
   a.textContent=u&&has?(it.sent?'更新して次へ':'登録して次の商品へ'):'次の商品';
   if(u&&has&&inFrame)a.href=u+'?'+new URLSearchParams(rowData(it,r)).toString();else a.removeAttribute('href');
   $('gasState').textContent=$('gas').value.trim()?(u?'連携中:「次の商品」で登録されます。':'URLの形式が違います(…/exec で終わるURL)。'):'未設定(設定すると「次の商品」で登録できます)'}
+var selMode=false,sel=new Set();
 function renderList(){
-  const L=items.filter(i=>i.jan||i.name);
+  const L=items.filter(i=>i.jan||i.name);$('list').classList.toggle('sel',selMode);if(selMode){[...sel].forEach(id=>{if(!L.some(i=>i.id===id))sel.delete(id)});selPaint()}
   const todo=L.filter(i=>!evalItem(i).best).length;
   $('lcount').textContent=L.length?`${L.length}件(未判定 ${todo})`:'';
   $('list').innerHTML=L.length?L.map(i=>{const r=evalItem(i);
     const th=photos.get(i.id);
-    return`<li data-id="${esc(i.id)}" class="${i.id===curId?'cur':''}${th?' hasth':''}">${th?`<img class="th" alt="" src="${th.startsWith('data:image/jpeg')?th:''}">`:''}<span class="n">${esc(i.name||i.jan)}</span><span class="p" style="color:${r.col||'inherit'}">${r.best?esc(yen(r.best.profit)):'—'}</span><span class="d">${esc(i.lot||'')}${i.jan?' ・ '+esc(i.jan):''}${i.cost?' ・ 仕入'+esc(yen(num(i.cost))):''}${i.sent?' ・ 登録済':''}</span><span class="v" style="color:${r.col||'var(--mute)'}">${esc(i.sold?'売却済 '+yen(i.sold.profit):(r.best?r.v+'('+r.best.p.n+')':'未判定'))}</span></li>`}).join('')
+    return`<li data-id="${esc(i.id)}" class="${i.id===curId&&!selMode?'cur':''}${th?' hasth':''}${selMode&&sel.has(i.id)?' on':''}">${selMode?`<span class="ck">${sel.has(i.id)?'✓':''}</span>`:''}${th?`<img class="th" alt="" src="${th.startsWith('data:image/jpeg')?th:''}">`:''}<span class="n">${esc(i.name||i.jan)}</span><span class="p" style="color:${r.col||'inherit'}">${r.best?esc(yen(r.best.profit)):'—'}</span><span class="d">${esc(i.lot||'')}${i.jan?' ・ '+esc(i.jan):''}${i.cost?' ・ 仕入'+esc(yen(num(i.cost))):''}${i.sent?' ・ 登録済':''}</span><span class="v" style="color:${r.col||'var(--mute)'}">${esc(i.sold?'売却済 '+yen(i.sold.profit):(r.best?r.v+'('+r.best.p.n+')':'未判定'))}</span></li>`}).join('')
     :'<li class="empty" style="display:block;cursor:auto">スキャンした商品がここに並びます。</li>';
 }
 function select(id){curId=id;persist();fill();render()}
@@ -956,7 +946,26 @@ $('pfs').addEventListener('click',e=>{const da=e.target.closest('button[data-del
   const b=e.target.closest('button[data-del]');if(!b)return;const [k,i]=b.dataset.del.split(':'),it=cur(),a=toNums(it.prices[k]);
   a.splice(+i,1);it.prices[k]=a.join(' ');persist();render()});
 SET.forEach(k=>$(k).addEventListener('input',()=>{$('shipCustomWrap').hidden=$('ship').value!=='custom';saveSet();render()}));
-$('list').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li){select(li.dataset.id);window.scrollTo({top:0,behavior:'smooth'})}});
+$('list').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(!li)return;
+  if(selMode){const id=li.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);renderList();return}
+  select(li.dataset.id);window.scrollTo({top:0,behavior:'smooth'})});
+function selPaint(){const n=sel.size;$('selCnt').textContent=n+'件選択';const d=$('selDel');delete d.dataset.armed;d.textContent=n?n+'件を削除':'削除';d.disabled=!n}
+function selSet(on){selMode=on;sel.clear();$('selbar').hidden=!on;document.body.classList.toggle('selon',on);$('selOn').textContent=on?'選択をやめる':'選んで削除';renderList();selPaint();
+  if(on)$('hmsg').textContent='外したい商品をタップして選び、下の「削除」を押してください。スプレッドシートと古物台帳のデータは消えません。'}
+$('selOn').addEventListener('click',()=>selSet(!selMode));
+$('selCancel').addEventListener('click',()=>{selSet(false);$('hmsg').textContent=''});
+$('selAll').addEventListener('click',()=>{items.filter(i=>i.jan||i.name).forEach(i=>sel.add(i.id));renderList()});
+$('selTodo').addEventListener('click',()=>{items.filter(i=>(i.jan||i.name)&&!evalItem(i).best&&!i.sold).forEach(i=>sel.add(i.id));renderList()});
+$('selSent').addEventListener('click',()=>{items.filter(i=>(i.jan||i.name)&&(i.sent||i.sold)).forEach(i=>sel.add(i.id));renderList()});
+$('selNone').addEventListener('click',()=>{sel.clear();renderList()});
+$('selDel').addEventListener('click',()=>{const d=$('selDel'),n=sel.size;if(!n)return;
+  if(!d.dataset.armed){d.dataset.armed=1;d.textContent='本当に'+n+'件消す?';setTimeout(()=>{if(d.dataset.armed){delete d.dataset.armed;d.textContent=n+'件を削除'}},4000);return}
+  const ids=new Set(sel);let sentN=0;
+  items.filter(i=>ids.has(i.id)).forEach(it=>{if(it.sent||it.sold)sentN++;photos.delete(it.id);idb.del(it.id).catch(()=>{})});
+  items=items.filter(i=>!ids.has(i.id));
+  if(!items.some(i=>i.id===curId)){const L=items.filter(i=>i.jan||i.name);if(L.length)curId=L[0].id;else{const it=newItem();items.unshift(it);curId=it.id}}
+  persist();sel.clear();selSet(false);fill();render();
+  $('hmsg').textContent=n+'件をスキャンリストから外しました'+(sentN?'(登録済みの'+sentN+'件は、スプレッドシートと古物台帳にそのまま残っています)':'')});
 $('next').addEventListener('click',e=>{const it=cur(),u=gasUrl(),has=!!(it.jan||it.name);
   if(has&&u)kSave(it);
   if(u&&has){it.sent=Date.now();persist();
@@ -1191,30 +1200,6 @@ $('kwForm').addEventListener('submit',e=>{e.preventDefault();const n=$('kw').val
   addHist(n);
   if($('autoMerc').checked){try{const w=window.open(P[0].url(n,filt()),'_blank');if(w)w.opener=null}catch{}}
   $('kw').value='';$('kw').blur();startByName(n)});
-/* 型番キーボード(アプリ内キーボード) */
-{const pad=$('kpad'),targets=['kw','name'];let tgt=null,sys=false;
-  $('useKpad').checked=store.get('useKpad',true);
-  const on=()=>$('useKpad').checked&&!sys;
-  const apply=el=>{if(on())el.setAttribute('inputmode','none');else el.removeAttribute('inputmode')};
-  targets.forEach(id=>{const el=$(id);if(!el)return;apply(el);
-    el.addEventListener('focus',()=>{tgt=el;apply(el);if(on()){pad.hidden=false;document.body.classList.add('kpon');setTimeout(()=>el.scrollIntoView({block:'center',behavior:'smooth'}),50)}});
-    el.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==el){pad.hidden=true;document.body.classList.remove('kpon');if(sys){sys=false;apply(el)}}},0)})});
-  $('useKpad').addEventListener('change',()=>{store.set('useKpad',$('useKpad').checked);targets.forEach(id=>$(id)&&apply($(id)));if(!$('useKpad').checked){pad.hidden=true;document.body.classList.remove('kpon')}});
-  const ins=t=>{const el=tgt;if(!el)return;const a=el.selectionStart??el.value.length,b=el.selectionEnd??a;el.value=el.value.slice(0,a)+t+el.value.slice(b);const p=a+t.length;try{el.setSelectionRange(p,p)}catch{}el.dispatchEvent(new Event('input',{bubbles:true}))};
-  pad.addEventListener('pointerdown',e=>{e.preventDefault()});
-  pad.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!tgt)return;const el=tgt;
-    if(b.dataset.k!=null){ins(b.dataset.k);return}
-    const a=b.dataset.a;
-    if(a==='bs'){const s0=el.selectionStart??el.value.length,s1=el.selectionEnd??s0;if(s0!==s1)ins('');else if(s0>0){el.value=el.value.slice(0,s0-1)+el.value.slice(s0);try{el.setSelectionRange(s0-1,s0-1)}catch{}el.dispatchEvent(new Event('input',{bubbles:true}))}}
-    else if(a==='clr'){el.value='';el.dispatchEvent(new Event('input',{bubbles:true}))}
-    else if(a==='jp'){sys=true;pad.hidden=true;document.body.classList.remove('kpon');el.removeAttribute('inputmode');el.blur();sys=true;el.focus()}
-    else if(a==='go'){if(el.id==='kw'){$('kwForm').requestSubmit()}else{el.dispatchEvent(new Event('change',{bubbles:true}));el.blur()}}
-  });
-  let bsT=null;const bs=pad.querySelector('[data-a=bs]');
-  bs.addEventListener('pointerdown',()=>{bsT=setTimeout(function r(){bs.click();bsT=setTimeout(r,80)},450)});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>bs.addEventListener(ev,()=>clearTimeout(bsT)));
-}
-
 $('sclose').addEventListener('click',closeScanner);$('sdone').addEventListener('click',closeScanner);
 let torchOn=false;$('torch').addEventListener('click',async()=>{try{torchOn=!torchOn;await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]})}catch{}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanning)closeScanner()});
