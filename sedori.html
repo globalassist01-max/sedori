@@ -952,6 +952,15 @@ $('list').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');
 function selPaint(){const n=sel.size;$('selCnt').textContent=n+'件選択';const d=$('selDel');delete d.dataset.armed;d.textContent=n?n+'件を削除':'削除';d.disabled=!n}
 function selSet(on){selMode=on;sel.clear();$('selbar').hidden=!on;document.body.classList.toggle('selon',on);$('selOn').textContent=on?'選択をやめる':'選んで削除';renderList();selPaint();
   if(on)$('hmsg').textContent='外したい商品をタップして選び、下の「削除」を押してください。スプレッドシートと古物台帳のデータは消えません。'}
+/* 他のアプリやタブから戻ったら一番上へ */
+try{history.scrollRestoration='manual'}catch{}
+{let away=false;const toTop=()=>{if(!$('sale').hidden||selMode||document.body.classList.contains('kpon'))return;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;window.scrollTo(0,0)};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)away=true;else if(away){away=false;toTop();setTimeout(toTop,80)}});
+  window.addEventListener('pagehide',()=>{away=true});
+  window.addEventListener('pageshow',e=>{if(e.persisted||away){away=false;toTop();setTimeout(toTop,80)}});
+  window.addEventListener('blur',()=>{away=true});
+  window.addEventListener('focus',()=>{if(away&&!document.hidden){away=false;setTimeout(toTop,50)}});
+  window.scrollTo(0,0)}
 $('toDraft').addEventListener('click',()=>{const it=cur();if(!$('toDraft').getAttribute('href')||!it)return;it.drafted=Date.now();persist();renderList();$('smsg').textContent='下書きメーカーを開きました。この商品はスキャンリストで「下書き済」になります。'});
 $('selOn').addEventListener('click',()=>selSet(!selMode));
 $('selCancel').addEventListener('click',()=>{selSet(false);$('hmsg').textContent=''});
