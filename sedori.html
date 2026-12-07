@@ -665,7 +665,7 @@ function json_(o) {
  </aside>
 </main>
 
-<div class="selbar" id="selbar" hidden><b id="selCnt">0件選択</b><button type="button" id="selSent">登録済みを全部選ぶ</button><button type="button" id="selTodo">未判定を全部選ぶ</button><button type="button" id="selAll">全部選ぶ</button><button type="button" id="selNone">選択を外す</button><button type="button" id="selCancel">やめる</button><button type="button" class="del" id="selDel" disabled>削除</button></div>
+<div class="selbar" id="selbar" hidden><b id="selCnt">0件選択</b><button type="button" id="selSent">登録・下書き済みを全部選ぶ</button><button type="button" id="selTodo">未判定を全部選ぶ</button><button type="button" id="selAll">全部選ぶ</button><button type="button" id="selNone">選択を外す</button><button type="button" id="selCancel">やめる</button><button type="button" class="del" id="selDel" disabled>削除</button></div>
 <div class="sale" id="sale" hidden>
   <div class="shd"><button type="button" id="saleBack">戻る</button><b>売却登録</b></div>
   <div class="sbody">
@@ -867,7 +867,7 @@ function renderList(){
   $('lcount').textContent=L.length?`${L.length}件(未判定 ${todo})`:'';
   $('list').innerHTML=L.length?L.map(i=>{const r=evalItem(i);
     const th=photos.get(i.id);
-    return`<li data-id="${esc(i.id)}" class="${i.id===curId&&!selMode?'cur':''}${th?' hasth':''}${selMode&&sel.has(i.id)?' on':''}">${selMode?`<span class="ck">${sel.has(i.id)?'✓':''}</span>`:''}${th?`<img class="th" alt="" src="${th.startsWith('data:image/jpeg')?th:''}">`:''}<span class="n">${esc(i.name||i.jan)}</span><span class="p" style="color:${r.col||'inherit'}">${r.best?esc(yen(r.best.profit)):'—'}</span><span class="d">${esc(i.lot||'')}${i.jan?' ・ '+esc(i.jan):''}${i.cost?' ・ 仕入'+esc(yen(num(i.cost))):''}${i.sent?' ・ 登録済':''}</span><span class="v" style="color:${r.col||'var(--mute)'}">${esc(i.sold?'売却済 '+yen(i.sold.profit):(r.best?r.v+'('+r.best.p.n+')':'未判定'))}</span></li>`}).join('')
+    return`<li data-id="${esc(i.id)}" class="${i.id===curId&&!selMode?'cur':''}${th?' hasth':''}${selMode&&sel.has(i.id)?' on':''}">${selMode?`<span class="ck">${sel.has(i.id)?'✓':''}</span>`:''}${th?`<img class="th" alt="" src="${th.startsWith('data:image/jpeg')?th:''}">`:''}<span class="n">${esc(i.name||i.jan)}</span><span class="p" style="color:${r.col||'inherit'}">${r.best?esc(yen(r.best.profit)):'—'}</span><span class="d">${esc(i.lot||'')}${i.jan?' ・ '+esc(i.jan):''}${i.cost?' ・ 仕入'+esc(yen(num(i.cost))):''}${i.sent?' ・ 登録済':''}${i.drafted?' ・ 下書き済':''}</span><span class="v" style="color:${r.col||'var(--mute)'}">${esc(i.sold?'売却済 '+yen(i.sold.profit):(r.best?r.v+'('+r.best.p.n+')':'未判定'))}</span></li>`}).join('')
     :'<li class="empty" style="display:block;cursor:auto">スキャンした商品がここに並びます。</li>';
 }
 function select(id){curId=id;persist();fill();render()}
@@ -952,20 +952,21 @@ $('list').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');
 function selPaint(){const n=sel.size;$('selCnt').textContent=n+'件選択';const d=$('selDel');delete d.dataset.armed;d.textContent=n?n+'件を削除':'削除';d.disabled=!n}
 function selSet(on){selMode=on;sel.clear();$('selbar').hidden=!on;document.body.classList.toggle('selon',on);$('selOn').textContent=on?'選択をやめる':'選んで削除';renderList();selPaint();
   if(on)$('hmsg').textContent='外したい商品をタップして選び、下の「削除」を押してください。スプレッドシートと古物台帳のデータは消えません。'}
+$('toDraft').addEventListener('click',()=>{const it=cur();if(!$('toDraft').getAttribute('href')||!it)return;it.drafted=Date.now();persist();renderList();$('smsg').textContent='下書きメーカーを開きました。この商品はスキャンリストで「下書き済」になります。'});
 $('selOn').addEventListener('click',()=>selSet(!selMode));
 $('selCancel').addEventListener('click',()=>{selSet(false);$('hmsg').textContent=''});
 $('selAll').addEventListener('click',()=>{items.filter(i=>i.jan||i.name).forEach(i=>sel.add(i.id));renderList()});
 $('selTodo').addEventListener('click',()=>{items.filter(i=>(i.jan||i.name)&&!evalItem(i).best&&!i.sold).forEach(i=>sel.add(i.id));renderList()});
-$('selSent').addEventListener('click',()=>{items.filter(i=>(i.jan||i.name)&&(i.sent||i.sold)).forEach(i=>sel.add(i.id));renderList()});
+$('selSent').addEventListener('click',()=>{items.filter(i=>(i.jan||i.name)&&(i.sent||i.sold||i.drafted)).forEach(i=>sel.add(i.id));renderList()});
 $('selNone').addEventListener('click',()=>{sel.clear();renderList()});
 $('selDel').addEventListener('click',()=>{const d=$('selDel'),n=sel.size;if(!n)return;
   if(!d.dataset.armed){d.dataset.armed=1;d.textContent='本当に'+n+'件消す?';setTimeout(()=>{if(d.dataset.armed){delete d.dataset.armed;d.textContent=n+'件を削除'}},4000);return}
   const ids=new Set(sel);let sentN=0;
-  items.filter(i=>ids.has(i.id)).forEach(it=>{if(it.sent||it.sold)sentN++;photos.delete(it.id);idb.del(it.id).catch(()=>{})});
+  items.filter(i=>ids.has(i.id)).forEach(it=>{if(it.sent||it.sold||it.drafted)sentN++;photos.delete(it.id);idb.del(it.id).catch(()=>{})});
   items=items.filter(i=>!ids.has(i.id));
   if(!items.some(i=>i.id===curId)){const L=items.filter(i=>i.jan||i.name);if(L.length)curId=L[0].id;else{const it=newItem();items.unshift(it);curId=it.id}}
   persist();sel.clear();selSet(false);fill();render();
-  $('hmsg').textContent=n+'件をスキャンリストから外しました'+(sentN?'(登録済みの'+sentN+'件は、スプレッドシートと古物台帳にそのまま残っています)':'')});
+  $('hmsg').textContent=n+'件をスキャンリストから外しました'+(sentN?'(登録・下書き済みの'+sentN+'件も、スプレッドシートと古物台帳のデータはそのまま残っています)':'')});
 $('next').addEventListener('click',e=>{const it=cur(),u=gasUrl(),has=!!(it.jan||it.name);
   if(has&&u)kSave(it);
   if(u&&has){it.sent=Date.now();persist();
