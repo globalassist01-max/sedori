@@ -353,12 +353,14 @@ function doGet(e) {
   if (p.action === &#x27;lookup&#x27;) return json_(lookup_(p.lot));
   if (p.action === &#x27;stock&#x27;) return json_(stock_());
   if (p.action === &#x27;del&#x27;) return del_(p.id);
+  if (p.action === &#x27;shops&#x27;) return json_(shops_());
   return save_(p);
 }
 function doPost(e) {
   const p = JSON.parse((e.postData &amp;&amp; e.postData.contents) || &#x27;{}&#x27;);
   if (p.action === &#x27;sale&#x27;) return json_(sale_(p));
   if (p.action === &#x27;ocr&#x27;) return json_(ocr_(p));
+  if (p.action === &#x27;shop&#x27;) return json_(shopSet_(p.name, p.addr, p.del));
   return save_(p);
 }
 
@@ -377,6 +379,7 @@ function save_(p) {
     sh.getRange(r, 1, 1, row.length).setValues([row]);         // 同じ商品は上書き
     if (p.kdate) sh.getRange(r, COL.kdate, 1, KOBUTSU_HEAD.length).setValues([[new Date(p.kdate + &#x27;T00:00:00&#x27;),
       Number(p.kqty) || 1, p.kfeat || &#x27;&#x27;, p.kshop || &#x27;&#x27;, p.kaddr || &#x27;&#x27;, p.khow || &#x27;&#x27;]]);   // 古物台帳の項目
+    if (p.kshop) shopWrite_(p.kshop, p.kaddr, false);           // 仕入れ先の一覧にも追加(2台で共有)
     if (isNew || !sh.getRange(r, COL.status).getValue()) sh.getRange(r, COL.status).setValue(&#x27;在庫&#x27;);
     formulas_(sh, r, 1, true);
 
@@ -491,6 +494,49 @@ function lookup_(lot) {
 }
 
 /* 売れていない商品の一覧 */
+/* 仕入れ先の一覧(「仕入れ先」シート。2台のスマホで共有) */
+const SHOP_NAME = &#x27;仕入れ先&#x27;;
+function shopSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHOP_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHOP_NAME);
+    sh.getRange(1, 1, 1, 3).setValues([[&#x27;仕入れ先&#x27;, &#x27;住所&#x27;, &#x27;更新日時&#x27;]]).setFontWeight(&#x27;bold&#x27;);
+    sh.setFrozenRows(1);
+    const main = ss.getSheetByName(SHEET_NAME);                  // 今までの仕入れ記録から取り込む
+    if (main &amp;&amp; main.getLastRow() &gt; 1) {
+      const m = new Map();
+      main.getRange(2, COL.kdate + 3, main.getLastRow() - 1, 2).getValues().forEach(r =&gt; {
+        const n = String(r[0] || &#x27;&#x27;).trim(); if (n) m.set(n, String(r[1] || &#x27;&#x27;).trim() || m.get(n) || &#x27;&#x27;); });
+      const rows = [...m].map(([n, a]) =&gt; [n, a, new Date()]);
+      if (rows.length) sh.getRange(2, 1, rows.length, 3).setValues(rows);
+    }
+  }
+  return sh;
+}
+function shops_() {
+  const sh = shopSheet_(), n = sh.getLastRow();
+  if (n &lt; 2) return { ok: true, shops: [] };
+  return { ok: true, shops: sh.getRange(2, 1, n - 1, 2).getValues().filter(r =&gt; String(r[0]).trim())
+    .map(r =&gt; [String(r[0]).trim(), String(r[1] || &#x27;&#x27;).trim()]) };
+}
+function shopWrite_(name, addr, del) {
+  name = String(name || &#x27;&#x27;).trim(); addr = String(addr || &#x27;&#x27;).trim();
+  if (!name) return;
+  const sh = shopSheet_(), n = sh.getLastRow();
+  const names = n &gt; 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(r =&gt; String(r[0]).trim()) : [];
+  const i = names.indexOf(name);
+  if (del) { if (i &gt;= 0) sh.deleteRow(i + 2); }
+  else if (i &gt;= 0) { if (addr) sh.getRange(i + 2, 2, 1, 2).setValues([[addr, new Date()]]); }
+  else sh.appendRow([name, addr, new Date()]);
+}
+function shopSet_(name, addr, del) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { shopWrite_(name, addr, !!del); } finally { lock.releaseLock(); }
+  return shops_();
+}
+
 function stock_() {
   const sh = sheet_();
   const last = sh.getLastRow();
@@ -498,7 +544,7 @@ function stock_() {
   const vals = sh.getRange(2, 1, last - 1, COL.date).getValues();
   const items = vals.filter(v =&gt; v[COL.lot - 1] &amp;&amp; v[COL.status - 1] !== &#x27;売却済&#x27; &amp;&amp; v[COL.status - 1] !== &#x27;取り下げ&#x27;)
     .map(item_).reverse().slice(0, 300);
-  return { ok: true, items: items };
+  return { ok: true, v: 7, items: items };
 }
 
 function item_(v) {
@@ -828,18 +874,37 @@ $('kPick').addEventListener('change',()=>{const s=$('kPick').value;$('kDelShop')
   $('kShop').value=s;$('kAddr').value=a;it.kShop=s;it.kAddr=a;persist();render()});
 $('kDelShop').addEventListener('click',()=>{const b=$('kDelShop'),s=$('kPick').value;if(!s)return;
   if(!b.dataset.armed){b.dataset.armed=1;b.textContent='本当に削除?';setTimeout(()=>{delete b.dataset.armed;b.textContent='一覧から削除'},4000);return}
-  delete b.dataset.armed;b.textContent='一覧から削除';const m=store.get('shops',{});delete m[s];store.set('shops',m);kFill(cur())});
+  delete b.dataset.armed;b.textContent='一覧から削除';const m=store.get('shops',{});delete m[s];store.set('shops',m);kFill(cur());shopPost(s,'',true)});
 KF.forEach(k=>$(k).addEventListener('input',()=>{const it=cur();it[k]=$(k).value;
   if(k==='kShop'){const a=store.get('shops',{})[$(k).value.trim()];if(a){$('kAddr').value=a;it.kAddr=a}}persist();render()}));
 function kVal(it,k,d){return it[k]!=null&&it[k]!==''?it[k]:(it.id===curId&&$(k).value?$(k).value:d)}
 function kSave(it){const s=String(kVal(it,'kShop','')).trim(),a=String(kVal(it,'kAddr','')).trim();
-  if(s){const m=store.get('shops',{});m[s]=a;store.set('shops',m)}store.set('kLast',{shop:s,addr:a,how:kVal(it,'kHow','')})}
+  if(s){const m=store.get('shops',{});m[s]=a;store.set('shops',m);shopPost(s,a)}store.set('kLast',{shop:s,addr:a,how:kVal(it,'kHow','')})}
 $('kSaveShop')&&0;
 /* 仕入れ先は入力した時点で一覧に保存(登録ボタンやスプレッドシート連携が無くても残る) */
 function kSaveNow(){const s=$('kShop').value.trim(),a=$('kAddr').value.trim();if(!s)return;
-  const m=store.get('shops',{});if(m[s]===a&&a)return;m[s]=a||m[s]||'';store.set('shops',m);
+  const m=store.get('shops',{});if(m[s]===a&&a)return;m[s]=a||m[s]||'';store.set('shops',m);shopPost(s,m[s]);
   const cur0=$('kShop').value;$('shopList').innerHTML=Object.keys(m).map(x=>`<option value="${esc(x)}"></option>`).join('');kPickFill();$('kShop').value=cur0}
 ['kShop','kAddr'].forEach(k=>$(k).addEventListener('change',kSaveNow));
+/* 仕入れ先を2台のスマホで共有(スプレッドシートの「仕入れ先」シートと同期) */
+const shopOK=()=>!!gasUrl()&&!inFrame&&store.get('gasV',0)>=7;
+function applyShops(list){const m={};(list||[]).forEach(([n,a])=>{if(n)m[n]=a||''});store.set('shops',m);store.set('shopsSynced',Object.keys(m));
+  const sv=$('kShop').value,av=$('kAddr').value;$('shopList').innerHTML=Object.keys(m).map(x=>`<option value="${esc(x)}"></option>`).join('');kPickFill();$('kShop').value=sv;$('kAddr').value=av}
+async function shopPost(name,addr,del){if(!shopOK())return null;
+  try{const r=await fetch(gasUrl(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'shop',name,addr:addr||'',del:del?1:''})});
+    const j=await r.json();if(j&&j.ok)applyShops(j.shops);return j}catch{return null}}
+let shopBusy=false;
+async function shopSync(){const u=gasUrl();if(!u||inFrame||shopBusy)return;shopBusy=true;
+  try{const st=await fetch(u+'?action=stock').then(r=>r.json());store.set('gasV',st&&st.v||0);if(!(st&&st.v>=7))return;
+    const j=await fetch(u+'?action=shops').then(r=>r.json());if(!j||!j.ok)return;
+    const server=new Set(j.shops.map(x=>x[0])),local=store.get('shops',{}),synced=new Set(store.get('shopsSynced',[]));
+    const push=Object.keys(local).filter(n=>!server.has(n)&&!synced.has(n));
+    if(!push.length){applyShops(j.shops);return}
+    for(const n of push)await shopPost(n,local[n])}
+  catch{}finally{shopBusy=false}}
+setTimeout(shopSync,800);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)shopSync()});
+$('gas').addEventListener('change',()=>{store.set('gasV',0);shopSync()});
 function fill(){const it=cur();kFill(it);if(typeof renderPhoto==='function')renderPhoto();$('jan').value=it.jan;$('name').value=it.name;$('cost').value=it.cost;P.forEach(p=>$('pr_'+p.k).value='');janInfo();links()}
 function janInfo(){const j=$('jan').value.trim(),el=$('janinfo');
   if(!j){el.textContent='JANで出てこない商品は、商品名や型番を入れると検索リンクがそれで探します。';return}
