@@ -834,7 +834,7 @@ function genLot(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',d=new Date(),pre=St
 const newItem=jan=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),lot:genLot(),jan:jan||'',name:'',cost:'',prices:{},t:Date.now()});
 const cur=()=>items.find(i=>i.id===curId);
 const persist=()=>{items=items.filter(i=>i.id===curId||i.jan||i.name);store.set('items',items.slice(0,300));store.set('cur',curId)};
-items.forEach(i=>{if(!i.lot)i.lot=genLot()});
+items.forEach(i=>{if(!i.lot)i.lot=genLot();if(!i.ship){i.ship=ss.ship||'nekopos';i.shipCustom=ss.shipCustom||'0'}});
 items=items.filter(i=>{if(i.id===curId||i.sent||i.sold||i.buy||i.q)return true;const has=Object.values(i.prices||{}).some(v=>String(v||'').trim());if(!has&&(i.jan||i.name)){i.q=true;return true}return false});
 if(!cur()){const it=newItem();items.unshift(it);curId=it.id}
 
@@ -844,8 +844,9 @@ const parse=s=>toNums(s).sort((a,b)=>a-b);
 const med=a=>a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;
 
 function evalItem(it){
-  const cost=num(it.cost),pack=num($('pack').value),sv=$('ship').value;
-  const ship=sv==='custom'?num($('shipCustom').value):SHIP.find(s=>s[0]===sv)[2];
+  const isCur=it.id===curId,sv=(isCur?$('ship').value:it.ship)||$('ship').value;
+  const cost=num(it.cost),pack=num($('pack').value);
+  const ship=sv==='custom'?num(isCur?$('shipCustom').value:(it.shipCustom??$('shipCustom').value)):(SHIP.find(s=>s[0]===sv)||SHIP[0])[2];
   const minP=num($('minP').value),minR=num($('minR').value)/100,basis=$('basis').value;
   const rows=P.map(p=>{const a=parse(it.prices[p.k]);if(!a.length)return{p,n:0};
     const rate=num($('fee_'+p.k).value)/100,price=Math.round(basis==='min'?a[0]:med(a)),fee=Math.floor(price*rate),net=price-fee-ship-pack;
@@ -905,7 +906,9 @@ async function shopSync(){const u=gasUrl();if(!u||inFrame||shopBusy)return;shopB
 setTimeout(shopSync,800);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)shopSync()});
 $('gas').addEventListener('change',()=>{store.set('gasV',0);shopSync()});
-function fill(){const it=cur();kFill(it);if(typeof renderPhoto==='function')renderPhoto();$('jan').value=it.jan;$('name').value=it.name;$('cost').value=it.cost;P.forEach(p=>$('pr_'+p.k).value='');janInfo();links()}
+function fill(){const it=cur();kFill(it);
+  if(it.ship&&SHIP.some(x=>x[0]===it.ship)){$('ship').value=it.ship;if(it.shipCustom!=null)$('shipCustom').value=it.shipCustom}else{it.ship=$('ship').value;it.shipCustom=$('shipCustom').value}
+  $('shipCustomWrap').hidden=$('ship').value!=='custom';if(typeof renderPhoto==='function')renderPhoto();$('jan').value=it.jan;$('name').value=it.name;$('cost').value=it.cost;P.forEach(p=>$('pr_'+p.k).value='');janInfo();links()}
 function janInfo(){const j=$('jan').value.trim(),el=$('janinfo');
   if(!j){el.textContent='JANで出てこない商品は、商品名や型番を入れると検索リンクがそれで探します。';return}
   const ok=janCheck(j);let t=ok===null?'桁数がJAN(8/13桁)と違います。':ok?'JANチェックOK。':'チェックディジット不一致。読み間違いの可能性があります。';
@@ -1036,6 +1039,8 @@ $('pfs').addEventListener('submit',e=>{e.preventDefault();const k=e.target.datas
 $('pfs').addEventListener('click',e=>{const da=e.target.closest('button[data-delall]');if(da){cur().prices[da.dataset.delall]='';persist();render();return}
   const b=e.target.closest('button[data-del]');if(!b)return;const [k,i]=b.dataset.del.split(':'),it=cur(),a=toNums(it.prices[k]);
   a.splice(+i,1);it.prices[k]=a.join(' ');persist();render()});
+/* 配送方法・送料はその商品だけに保存(他の商品の送料は変わらない) */
+['ship','shipCustom'].forEach(k=>$(k).addEventListener('input',()=>{const it=cur();if(it){it.ship=$('ship').value;it.shipCustom=$('shipCustom').value;persist()}}));
 SET.forEach(k=>$(k).addEventListener('input',()=>{$('shipCustomWrap').hidden=$('ship').value!=='custom';saveSet();render()}));
 $('list').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(!li)return;
   if(selMode){const id=li.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);renderList();return}
