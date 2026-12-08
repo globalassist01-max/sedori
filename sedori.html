@@ -831,7 +831,7 @@ let items=store.get('items',[]);let curId=store.get('cur',null);
 function genLot(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',d=new Date(),pre=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
   const used=new Set((typeof items!=='undefined'&&items||[]).map(i=>i.lot));let lot;
   do{const b=new Uint32Array(5);crypto.getRandomValues(b);lot=pre+'-'+Array.from(b,x=>A[x%A.length]).join('')}while(used.has(lot));return lot}
-const newItem=jan=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),lot:genLot(),jan:jan||'',name:'',cost:'',prices:{},t:Date.now()});
+const newItem=jan=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),lot:genLot(),jan:jan||'',name:'',cost:'',prices:{},t:Date.now(),ship:$('ship').value,shipCustom:$('shipCustom').value});
 const cur=()=>items.find(i=>i.id===curId);
 const persist=()=>{items=items.filter(i=>i.id===curId||i.jan||i.name);store.set('items',items.slice(0,300));store.set('cur',curId)};
 items.forEach(i=>{if(!i.lot)i.lot=genLot();if(!i.ship){i.ship=ss.ship||'nekopos';i.shipCustom=ss.shipCustom||'0'}});
@@ -844,6 +844,7 @@ const parse=s=>toNums(s).sort((a,b)=>a-b);
 const med=a=>a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;
 
 function evalItem(it){
+  if(it.id!==curId&&!it.ship){it.ship=$('ship').value;it.shipCustom=$('shipCustom').value}
   const isCur=it.id===curId,sv=(isCur?$('ship').value:it.ship)||$('ship').value;
   const cost=num(it.cost),pack=num($('pack').value);
   const ship=sv==='custom'?num(isCur?$('shipCustom').value:(it.shipCustom??$('shipCustom').value)):(SHIP.find(s=>s[0]===sv)||SHIP[0])[2];
