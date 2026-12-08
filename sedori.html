@@ -835,6 +835,11 @@ function kVal(it,k,d){return it[k]!=null&&it[k]!==''?it[k]:(it.id===curId&&$(k).
 function kSave(it){const s=String(kVal(it,'kShop','')).trim(),a=String(kVal(it,'kAddr','')).trim();
   if(s){const m=store.get('shops',{});m[s]=a;store.set('shops',m)}store.set('kLast',{shop:s,addr:a,how:kVal(it,'kHow','')})}
 $('kSaveShop')&&0;
+/* 仕入れ先は入力した時点で一覧に保存(登録ボタンやスプレッドシート連携が無くても残る) */
+function kSaveNow(){const s=$('kShop').value.trim(),a=$('kAddr').value.trim();if(!s)return;
+  const m=store.get('shops',{});if(m[s]===a&&a)return;m[s]=a||m[s]||'';store.set('shops',m);
+  const cur0=$('kShop').value;$('shopList').innerHTML=Object.keys(m).map(x=>`<option value="${esc(x)}"></option>`).join('');kPickFill();$('kShop').value=cur0}
+['kShop','kAddr'].forEach(k=>$(k).addEventListener('change',kSaveNow));
 function fill(){const it=cur();kFill(it);if(typeof renderPhoto==='function')renderPhoto();$('jan').value=it.jan;$('name').value=it.name;$('cost').value=it.cost;P.forEach(p=>$('pr_'+p.k).value='');janInfo();links()}
 function janInfo(){const j=$('jan').value.trim(),el=$('janinfo');
   if(!j){el.textContent='JANで出てこない商品は、商品名や型番を入れると検索リンクがそれで探します。';return}
@@ -999,7 +1004,7 @@ $('selDel').addEventListener('click',()=>{const d=$('selDel'),n=sel.size;if(!n)r
   persist();sel.clear();selSet(false);fill();render();
   $('hmsg').textContent=n+'件をスキャンリストから外しました'+(sentN?'(登録・下書き済みの'+sentN+'件も、スプレッドシートと古物台帳のデータはそのまま残っています)':'')});
 $('next').addEventListener('click',e=>{const it=cur(),u=gasUrl(),has=!!(it.jan||it.name);if(has){it.buy=Date.now();delete it.q;persist()}
-  if(has&&u)kSave(it);
+  if(has)kSave(it);
   if(u&&has){it.sent=Date.now();persist();
     if(inFrame){$('smsg').textContent='登録用のタブが開きます。「登録しました」と出たら閉じて戻ってください。'+(photos.get(it.id)?'(写真はこの画面からは送れません。ファイル版で送れます)':'')}
     else{e.preventDefault();$('smsg').textContent='登録中…';
