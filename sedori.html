@@ -222,6 +222,7 @@ body.selon{padding-bottom:120px}
 .kpad .fn{background:light-dark(#aeb3be,#3b3b41);font-size:16px}
 .kpad .go{background:var(--red);color:#fff;font-size:17px;font-weight:900}
 body.kpon{padding-bottom:300px}
+.qbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:14px}.qbar[hidden]{display:none}.qbar span{flex:1}.qbar button{min-height:40px;padding:4px 12px;font-size:14px}
 .kw .clr,.srow .clr,.srow2 .clr{background:transparent!important;color:#8a867e!important;min-height:0!important;width:38px!important;padding:0!important;border:0!important}
 </style>
 </head>
@@ -669,6 +670,8 @@ function json_(o) {
 
   <section class="card" style="margin-top:16px">
     <h2>スキャンリスト <span class="sub" id="lcount"></span></h2>
+    <p class="hint" style="margin:0 0 6px">仕入れる商品(「登録して次の商品へ」を押した商品)だけが並びます。見ただけで仕入れなかった商品は、次の商品に移ると消えます。</p>
+    <div class="qbar" id="qbar" hidden><span id="qtxt"></span><button type="button" id="qnext">次を判定する</button></div>
     <ul class="list" id="list"></ul>
     <div class="acts"><button id="selOn" type="button">選んで削除</button><button id="copy" type="button">CSVをコピー</button><button id="clear" type="button">リストを空にする</button></div>
     <div class="msg" id="hmsg" role="status"></div>
@@ -786,6 +789,7 @@ const newItem=jan=>({id:Date.now().toString(36)+Math.random().toString(36).slice
 const cur=()=>items.find(i=>i.id===curId);
 const persist=()=>{items=items.filter(i=>i.id===curId||i.jan||i.name);store.set('items',items.slice(0,300));store.set('cur',curId)};
 items.forEach(i=>{if(!i.lot)i.lot=genLot()});
+items=items.filter(i=>{if(i.id===curId||i.sent||i.sold||i.buy||i.q)return true;const has=Object.values(i.prices||{}).some(v=>String(v||'').trim());if(!has&&(i.jan||i.name)){i.q=true;return true}return false});
 if(!cur()){const it=newItem();items.unshift(it);curId=it.id}
 
 function janCheck(c){if(!/^\d{8}$|^\d{12,13}$/.test(c))return null;const d=c.padStart(13,'0').split('').map(Number);const s=d.slice(0,12).reduce((a,x,i)=>a+x*(i%2?3:1),0);return (10-s%10)%10===d[12]}
@@ -868,20 +872,26 @@ function rowData(it,r){const o={id:it.id,lot:it.lot,jan:it.jan,name:it.name,cost
   o.kdate=kVal(it,'kDate',kToday());o.kqty=kVal(it,'kQty','1');o.kfeat=kVal(it,'kFeat','');o.kshop=kVal(it,'kShop','');o.kaddr=kVal(it,'kAddr','');o.khow=kVal(it,'kHow','');
   r.rows.forEach(x=>o[x.p.k]=x.n?x.price:'');o.best=r.best?r.best.p.n:'';o.profit=r.best?r.best.profit:'';o.v=r.best?r.v:'未判定';o.cap=r.best?r.cap:'';return o}
 function nextBtn(it,r){const a=$('next'),u=gasUrl(),has=!!(it.jan||it.name);
-  a.textContent=u&&has?(it.sent?'更新して次へ':'登録して次の商品へ'):'次の商品';
+  a.textContent=u&&has?(it.sent?'更新して次へ':'登録して次の商品へ'):(has?'仕入れる(次の商品へ)':'次の商品');
   if(u&&has&&inFrame)a.href=u+'?'+new URLSearchParams(rowData(it,r)).toString();else a.removeAttribute('href');
   $('gasState').textContent=$('gas').value.trim()?(u?'連携中:「次の商品」で登録されます。':'URLの形式が違います(…/exec で終わるURL)。'):'未設定(設定すると「次の商品」で登録できます)'}
 var selMode=false,sel=new Set();
+const isBuy=i=>!!(i.sent||i.sold||i.buy);
+const visibleItems=()=>items.filter(i=>(i.jan||i.name)&&isBuy(i));
 function renderList(){
-  const L=items.filter(i=>i.jan||i.name);$('list').classList.toggle('sel',selMode);if(selMode){[...sel].forEach(id=>{if(!L.some(i=>i.id===id))sel.delete(id)});selPaint()}
+  const L=visibleItems();
+  {const Q=items.filter(i=>i.q&&!isBuy(i)&&i.id!==curId&&(i.jan||i.name));$('qbar').hidden=!Q.length;$('qtxt').textContent='スキャン待ち '+Q.length+'件(まだ判定していない商品)'}$('list').classList.toggle('sel',selMode);if(selMode){[...sel].forEach(id=>{if(!L.some(i=>i.id===id))sel.delete(id)});selPaint()}
   const todo=L.filter(i=>!evalItem(i).best).length;
-  $('lcount').textContent=L.length?`${L.length}件(未判定 ${todo})`:'';
+  $('lcount').textContent=L.length?`${L.length}件`:'';
   $('list').innerHTML=L.length?L.map(i=>{const r=evalItem(i);
     const th=photos.get(i.id);
     return`<li data-id="${esc(i.id)}" class="${i.id===curId&&!selMode?'cur':''}${th?' hasth':''}${selMode&&sel.has(i.id)?' on':''}">${selMode?`<span class="ck">${sel.has(i.id)?'✓':''}</span>`:''}${th?`<img class="th" alt="" src="${th.startsWith('data:image/jpeg')?th:''}">`:''}<span class="n">${esc(i.name||i.jan)}</span><span class="p" style="color:${r.col||'inherit'}">${r.best?esc(yen(r.best.profit)):'—'}</span><span class="d">${esc(i.lot||'')}${i.jan?' ・ '+esc(i.jan):''}${i.cost?' ・ 仕入'+esc(yen(num(i.cost))):''}${i.sent?' ・ 登録済':''}${i.drafted?' ・ 下書き済':''}</span><span class="v" style="color:${r.col||'var(--mute)'}">${esc(i.sold?'売却済 '+yen(i.sold.profit):(r.best?r.v+'('+r.best.p.n+')':'未判定'))}</span></li>`}).join('')
-    :'<li class="empty" style="display:block;cursor:auto">スキャンした商品がここに並びます。</li>';
+    :'<li class="empty" style="display:block;cursor:auto">仕入れる商品はまだありません。判定して「登録して次の商品へ」を押すと、ここに並びます。</li>';
 }
-function select(id){curId=id;persist();fill();render()}
+/* 見ただけで仕入れなかった商品は、次の商品に移る時に消す(スキャン待ちと仕入れた商品は残す) */
+function leave(id){const p=items.find(i=>i.id===id);if(!p||isBuy(p)||p.q)return;
+  items=items.filter(i=>i!==p);if(typeof photos!=='undefined'){photos.delete(p.id);idb.del(p.id).catch(()=>{})}}
+function select(id){if(curId!==id)leave(curId);const it=items.find(i=>i.id===id);if(it)delete it.q;curId=id;persist();fill();render()}
 function addCode(code){let it=items.find(i=>i.jan===code);const dup=!!it;
   if(!it){const c=cur();if(c&&!c.jan&&!c.name){c.jan=code;it=c}else{it=newItem(code);items.unshift(it)}}
   persist();return{it,dup}}
@@ -974,10 +984,11 @@ try{history.scrollRestoration='manual'}catch{}
   window.scrollTo(0,0)}
 $('toDraft').addEventListener('click',()=>{const it=cur();if(!$('toDraft').getAttribute('href')||!it)return;it.drafted=Date.now();persist();renderList();$('smsg').textContent='下書きメーカーを開きました。この商品はスキャンリストで「下書き済」になります。'});
 $('selOn').addEventListener('click',()=>selSet(!selMode));
+$('qnext').addEventListener('click',()=>{const Q=items.filter(i=>i.q&&!isBuy(i)&&i.id!==curId);if(Q.length){select(Q[Q.length-1].id);window.scrollTo({top:0,behavior:'smooth'})}});
 $('selCancel').addEventListener('click',()=>{selSet(false);$('hmsg').textContent=''});
-$('selAll').addEventListener('click',()=>{items.filter(i=>i.jan||i.name).forEach(i=>sel.add(i.id));renderList()});
-$('selTodo').addEventListener('click',()=>{items.filter(i=>(i.jan||i.name)&&!evalItem(i).best&&!i.sold).forEach(i=>sel.add(i.id));renderList()});
-$('selSent').addEventListener('click',()=>{items.filter(i=>(i.jan||i.name)&&(i.sent||i.sold||i.drafted)).forEach(i=>sel.add(i.id));renderList()});
+$('selAll').addEventListener('click',()=>{visibleItems().forEach(i=>sel.add(i.id));renderList()});
+$('selTodo').addEventListener('click',()=>{visibleItems().filter(i=>!evalItem(i).best&&!i.sold).forEach(i=>sel.add(i.id));renderList()});
+$('selSent').addEventListener('click',()=>{visibleItems().filter(i=>i.sent||i.sold||i.drafted).forEach(i=>sel.add(i.id));renderList()});
 $('selNone').addEventListener('click',()=>{sel.clear();renderList()});
 $('selDel').addEventListener('click',()=>{const d=$('selDel'),n=sel.size;if(!n)return;
   if(!d.dataset.armed){d.dataset.armed=1;d.textContent='本当に'+n+'件消す?';setTimeout(()=>{if(d.dataset.armed){delete d.dataset.armed;d.textContent=n+'件を削除'}},4000);return}
@@ -987,7 +998,7 @@ $('selDel').addEventListener('click',()=>{const d=$('selDel'),n=sel.size;if(!n)r
   if(!items.some(i=>i.id===curId)){const L=items.filter(i=>i.jan||i.name);if(L.length)curId=L[0].id;else{const it=newItem();items.unshift(it);curId=it.id}}
   persist();sel.clear();selSet(false);fill();render();
   $('hmsg').textContent=n+'件をスキャンリストから外しました'+(sentN?'(登録・下書き済みの'+sentN+'件も、スプレッドシートと古物台帳のデータはそのまま残っています)':'')});
-$('next').addEventListener('click',e=>{const it=cur(),u=gasUrl(),has=!!(it.jan||it.name);
+$('next').addEventListener('click',e=>{const it=cur(),u=gasUrl(),has=!!(it.jan||it.name);if(has){it.buy=Date.now();delete it.q;persist()}
   if(has&&u)kSave(it);
   if(u&&has){it.sent=Date.now();persist();
     if(inFrame){$('smsg').textContent='登録用のタブが開きます。「登録しました」と出たら閉じて戻ってください。'+(photos.get(it.id)?'(写真はこの画面からは送れません。ファイル版で送れます)':'')}
@@ -1007,7 +1018,7 @@ $('skip').addEventListener('click',e=>{const a=$('skip'),it=cur(),lbl='仕入れ
   photos.delete(it.id);idb.del(it.id).catch(()=>{});items=items.filter(i=>i.id!==it.id);
   $('smsg').textContent='「'+(it.name||it.jan)+'」を消しました'+(it.sent?(viaLink?'。開いたタブでスプレッドシートからも削除します':(u&&!inFrame?'(スプレッドシートからも削除)':'')):'');
   setTimeout(goNext,0)});
-function goNext(){const L=items.filter(i=>(i.jan||i.name)&&!evalItem(i).best&&i.id!==curId);
+function goNext(){const L=items.filter(i=>i.q&&!isBuy(i)&&(i.jan||i.name)&&i.id!==curId);
   if(L.length)select(L[L.length-1].id);else{const it=newItem();items.unshift(it);select(it.id)}window.scrollTo({top:0,behavior:'smooth'})}
 $('lotCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(cur().lot);$('lotCopy').textContent='コピー済'}catch{$('lotCopy').textContent='失敗'}setTimeout(()=>$('lotCopy').textContent='コピー',1500)});
 $('gasCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('gasCode').textContent);$('gasCopy').textContent='コピーしました'}catch{$('gasCopy').textContent='コピーできません。長押しで選択してください'}});
@@ -1127,7 +1138,7 @@ function lotHit(l){if(!scanning)return;beep();try{navigator.vibrate&&navigator.v
 function hit(code){if(janCheck(code)===false||!/^\d{8,13}$/.test(code))return;
   if(code!==cand){cand=code;candN=1;return}if(++candN<2)return;
   const now=Date.now();if(code===lastCode&&now-lastT<2500)return;lastCode=code;lastT=now;
-  const {dup}=addCode(code);beep();try{navigator.vibrate&&navigator.vibrate(60)}catch{}
+  const {it:qit,dup}=addCode(code);if(qit&&qit.id!==curId&&!isBuy(qit))qit.q=true;persist();beep();try{navigator.vibrate&&navigator.vibrate(60)}catch{}
   const fr=$('frame');fr.classList.add('hit');setTimeout(()=>fr.classList.remove('hit'),300);
   session=session.filter(s=>s.code!==code);session.unshift({code,dup});renderSession();
   $('toast').textContent=(dup?'リストにあります ':'追加 ')+code;renderList()}
