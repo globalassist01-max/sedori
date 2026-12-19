@@ -228,7 +228,7 @@ body.kpon{padding-bottom:300px}
 </head>
 <body>
 <header class="top">
-  <h1>フリマ利益判定</h1>
+  <h1>フリマ利益判定 <small style="font-size:11px;font-weight:400;opacity:.55">版12/20</small></h1>
   <p>型番・商品名を入れて検索 → メルカリの売り切れ相場がすぐ開きます</p>
   <form id="kwForm" class="kw big" role="search"><input id="kw" type="search" autocomplete="off" enterkeyhint="search" placeholder="型番・商品名(例:UL18DSL)" aria-label="型番・商品名で検索"><button type="submit">検索</button></form>
   <div class="hist" id="hist"></div>
@@ -798,8 +798,8 @@ const num=v=>{const n=parseFloat(String(v??'').replace(/[^\d.\-]/g,''));return i
 const store={get(k,d){try{const v=localStorage.getItem('sedori2_'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('sedori2_'+k,JSON.stringify(v))}catch{}}};
 
 const P=[
- {k:'merc',n:'メルカリ',fee:10,lbl:'売り切れを見る',site:true,url:(q,f)=>{const c={new:'1',used:'2,3,4,5',junk:''}[f.cond]||'';
-   return `https://jp.mercari.com/search?keyword=${enc(f.cond==='junk'?q+' ジャンク':q)}&status=sold_out&sort=created_time&order=desc`+(c?'&item_condition_id='+enc(c):'')+(f.ex?'&exclude_keyword='+enc(JUNK_EX):'')}},
+ {k:'merc',n:'メルカリ',fee:10,lbl:'売り切れを見る',site:true,url:(q,f)=>{const c={new:'1',used:'2,3,4',junk:''}[f.cond]||'';
+   return `https://jp.mercari.com/search?keyword=${enc(f.cond==='junk'?q+' ジャンク':q)}&status=sold_out&sort=created_time&order=desc&item_types=mercari`+(c?'&item_condition_id='+enc(c):'')+(f.ex?'&exclude_keyword='+enc(JUNK_EX):'')}},
  {k:'rakuma',n:'ラクマ',fee:10,lbl:'売り切れを見る',url:(q,f)=>`https://fril.jp/s?query=${enc(f.cond==='junk'?q+' ジャンク':q)}&transaction=soldout`},
  {k:'yfrima',n:'Yahoo!フリマ',sub:'旧PayPayフリマ',fee:5,lbl:'検索→売り切れで絞込',url:(q,f)=>`https://paypayfleamarket.yahoo.co.jp/search/${enc(f.cond==='junk'?q+' ジャンク':q)}`},
  {k:'yauc',n:'Yahoo!オークション',sub:'ヤフオク',fee:10,lbl:'落札相場を見る',site:true,url:(q,f)=>{const c={new:'1',used:'2'}[f.cond]||'';
